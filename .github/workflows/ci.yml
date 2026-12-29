@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: achou_test
+      DB_USER: achou_test
+      DB_PASS: achou_test
+      DB_SSLMODE: disable
+      JWT_SECRET: ci-test-secret-with-at-least-32-characters
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: achou_test
+          POSTGRES_USER: achou_test
+          POSTGRES_PASSWORD: achou_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U achou_test -d achou_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: psql -h 127.0.0.1 -U achou_test -d achou_test -v ON_ERROR_STOP=1 -f docker/schema.sql
+        env:
+          PGPASSWORD: achou_test
+      - run: composer test
