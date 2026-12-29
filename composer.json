@@ -7,7 +7,8 @@
             "Models\\": "src/Models/",
             "Entity\\": "src/Entity/",
             "Middlewares\\": "src/Middlewares/",
-            "Validators\\": "src/Validators/"
+            "Validators\\": "src/Validators/",
+            "Services\\": "src/Services/"
         }
     },
     "authors": [
