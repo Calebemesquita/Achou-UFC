@@ -145,12 +145,8 @@ class Recaptcha
 
     private static function isLocalRequest(): bool
     {
-        $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
-        $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+        $environment = strtolower(trim($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: ''));
 
-        return str_starts_with($host, 'localhost')
-            || str_starts_with($host, '127.0.0.1')
-            || $host === '[::1]'
-            || in_array($remoteAddress, ['127.0.0.1', '::1'], true);
+        return $environment === 'local';
     }
 }
