@@ -37,14 +37,23 @@ final class ItemValidator
             return 'Título, categoria_id e local_id são obrigatórios.';
         }
 
+        if (!is_string($data['titulo'])) {
+            return "O campo 'titulo' deve ser uma string.";
+        }
+
+        $descriptionValue = $data['descricao'] ?? '';
+        if (!is_string($descriptionValue)) {
+            return "O campo 'descricao' deve ser uma string.";
+        }
+
         $title = Texto::limpar($data['titulo']);
-        $description = Texto::limpar($data['descricao'] ?? '');
+        $description = Texto::limpar($descriptionValue);
 
         if (mb_strlen($data['titulo']) > 255 || mb_strlen($title) > 255) {
             return "O campo 'título' não pode ter mais de 255 caracteres.";
         }
 
-        if (mb_strlen($data['descricao'] ?? '') > 5000 || mb_strlen($description) > 5000) {
+        if (mb_strlen($descriptionValue) > 5000 || mb_strlen($description) > 5000) {
             return "O campo 'descrição' não pode ter mais de 5000 caracteres.";
         }
 
