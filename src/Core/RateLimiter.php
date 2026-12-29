@@ -2,32 +2,7 @@
 
 namespace Core;
 
-/**
- * CORREÇÃO ALTA-01: Rate Limiter baseado em banco de dados PostgreSQL.
- *
- * O código original usava arquivos em sys_get_temp_dir(). Problemas:
- *   1. Não funciona em múltiplos servidores (cada um tem seu /tmp próprio)
- *   2. /tmp é limpo pelo SO, zerando contadores
- *   3. Race conditions em sistemas com muitos processos PHP simultâneos
- *   4. Bypass fácil com IPs rotativos (sem proteção por email/usuário)
- *
- * Solução: tabela rate_limit no PostgreSQL com INSERT ... ON CONFLICT (upsert).
- * O banco garante atomicidade nativa sem necessidade de lock de arquivo.
- *
- * SQL para criar a tabela (execute uma vez no banco):
- * ─────────────────────────────────────────────────
- * CREATE TABLE IF NOT EXISTS public.rate_limit (
- *     chave       VARCHAR(64)  NOT NULL,
- *     tentativas  INT          NOT NULL DEFAULT 1,
- *     expira_em   TIMESTAMPTZ  NOT NULL,
- *     CONSTRAINT rate_limit_pkey PRIMARY KEY (chave)
- * );
- * CREATE INDEX IF NOT EXISTS idx_rate_limit_expira ON public.rate_limit (expira_em);
- * ─────────────────────────────────────────────────
- *
- * Para limpeza automática de entradas expiradas, crie um job ou pg_cron:
- *   DELETE FROM rate_limit WHERE expira_em < NOW();
- */
+/** Stores request counters in PostgreSQL with an atomic upsert. */
 class RateLimiter
 {
     /**
@@ -43,12 +18,6 @@ class RateLimiter
     {
         try {
             $pdo  = Database::getConnection();
-            $pdo->exec("CREATE TABLE IF NOT EXISTS rate_limit (
-                chave VARCHAR(64) NOT NULL PRIMARY KEY,
-                tentativas INT NOT NULL DEFAULT 1,
-                expira_em TIMESTAMPTZ NOT NULL
-            )");
-            $pdo->exec("CREATE INDEX IF NOT EXISTS idx_rate_limit_expira ON rate_limit (expira_em)");
             $chave = hash('sha256', $ip . '|' . $action); // chave determinística e segura
 
             /*

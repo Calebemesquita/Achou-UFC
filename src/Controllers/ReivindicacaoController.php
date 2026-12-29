@@ -97,7 +97,7 @@ class ReivindicacaoController
             }
         }
 
-        if($usuarioLogado->role !== 'admin') {
+        if ($usuarioLogado->role !== 'admin') {
             http_response_code(403);
             echo json_encode(['error' => 'Acesso negado.']);
             return;
@@ -105,14 +105,6 @@ class ReivindicacaoController
 
         if (!empty($query['aluno_id'])) {
             $filtros['aluno_id'] = (int) $query['aluno_id'];
-        }
-
-        if ($usuarioLogado->role === 'aluno') {
-            $filtros['aluno_id'] = (int) $usuarioLogado->sub;
-        } elseif ($usuarioLogado->role !== 'admin') {
-            http_response_code(403);
-            echo json_encode(['error' => 'Acesso negado.']);
-            return;
         }
 
         $reivindicacaoModel = new Reivindicacao();
