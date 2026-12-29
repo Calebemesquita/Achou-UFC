@@ -1,113 +1,150 @@
-# 🔍 Achou! UFC - Sistema de Achados e Perdidos
+# Achou! UFC
 
-O **Achou! UFC** é uma plataforma digital desenvolvida como Projeto de Extensão para o Setor de Recepção e Vigilância da Universidade Federal do Ceará (UFC) - Campus Quixadá. O objetivo principal deste projeto é oferecer à comunidade acadêmica (alunos, docentes e funcionários) um meio eficiente, rápido e centralizado para gerenciar, recuperar e registrar objetos perdidos no campus.
+Sistema de achados e perdidos para a comunidade da UFC Campus Quixadá. A equipe da recepção registra objetos encontrados, e estudantes autenticados podem solicitar a devolução e acompanhar a análise.
 
-## 🎯 Principais Funcionalidades
+## Funcionalidades
 
-### Para a Comunidade (Alunos/Usuários)
+- Cadastro, busca e consulta de itens encontrados, com categoria, local, data e foto.
+- Cadastro de estudantes com confirmação do email institucional.
+- Solicitação de reivindicação e decisão administrativa de aprovar ou recusar.
+- Painéis para administrar itens, categorias, locais, usuários e reivindicações.
+- API JSON em PHP, com autenticação JWT, limites de tentativas e PostgreSQL.
 
-- **Vitrine Digital**: Visualização de todos os itens encontrados no campus
-- **Filtros Inteligentes**: Pesquisa de itens por texto, categoria, bloco (local) e data
-- **Reivindicação de Itens**: Formulário para solicitar a devolução de um objeto, onde o aluno deve comprovar a posse
-- **Autenticação**: Registro e login de alunos utilizando a matrícula institucional
+## Visão geral
 
-### Para a Administração (Recepção/Vigilância)
-
-- **Painel Administrativo (Dashboard)**: Visão geral com estatísticas de itens totais, disponíveis, reivindicados e devolvidos
-- **Gestão de Itens**: Registro de novos itens encontrados (com fotografia, local e categoria) e arquivo de itens devolvidos
-- **Análise de Reivindicações**: Validação das solicitações dos alunos, com aprovação ou recusa da devolução
-
-## 🛠️ Tecnologias Utilizadas
-
-O projeto foi construído seguindo uma arquitetura MVC com princípios de desenvolvimento sem frameworks pesados, garantindo alta performance e controle total sobre o código.
-
-### Frontend
-
-- HTML5, CSS3 e JavaScript (Vanilla JS)
-- Bootstrap 5.3 (Layout e Componentes)
-- Bootstrap Icons
-
-### Backend
-
-- **PHP 8.2** (Arquitetura MVC pura, sem frameworks)
-- Autoloading padrão PSR-4 via Composer
-- Autenticação via JWT (firebase/php-jwt)
-- Sistema de Rate Limiting persistido no banco de dados
-- Integração com Google reCAPTCHA
-
-### Banco de Dados & Infraestrutura
-
-- **PostgreSQL 16** (via extensão PDO do PHP)
-- **Docker & Docker Compose** (orquestração de contêineres e facilidade de deploy)
-
-## 🚀 Como Executar o Projeto Localmente
-
-Devido à utilização do Docker, a configuração do ambiente de desenvolvimento é simples e não requer a instalação manual do PHP ou do PostgreSQL na sua máquina.
-
-### Pré-requisitos
-
-- Docker instalado
-- Docker Compose instalado
-- Git
-
-### Passos para a Instalação
-
-#### 1. Clonar o repositório
-
-```bash
-[git clone https://github.com/seu-usuario/achou-ufc.git](https://github.com/WillianSilva51/Achou-UFC.git)
-cd achou-ufc
+```mermaid
+flowchart LR
+    browser[Browser: HTML, CSS, JavaScript] --> apache[Apache: public/]
+    apache --> front[public/index.php]
+    front --> router[Router]
+    router --> controllers[Controllers]
+    controllers --> validation[Validators and Services]
+    controllers --> models[Models]
+    models --> db[(PostgreSQL)]
+    services --> storage[Supabase Storage]
+    controllers --> mailer[SMTP mail]
 ```
 
-#### 2. Configurar as variáveis de ambiente
+O diretório `public/` contém somente os arquivos que o Apache serve. O código PHP da aplicação fica em `src/`, fora do document root. Os controllers recebem a requisição HTTP, os validadores verificam os dados de entrada, os serviços aplicam regras de negócio e os models consultam o PostgreSQL.
 
-Crie uma cópia do arquivo `.env.example` e renomeie-a para `.env`:
+## Capturas de tela
+
+![Portal de acesso do Achou! UFC](docs/screenshots/access-portal.png)
+
+![Cadastro de estudante](docs/screenshots/student-registration.png)
+
+## Tecnologias
+
+- PHP 8.2 e Composer
+- PostgreSQL 16 e PDO
+- Apache e Docker Compose
+- JWT com `firebase/php-jwt`
+- PHPUnit e PHP CS Fixer
+- JavaScript, HTML e CSS sem framework no frontend
+
+## Executar localmente
+
+Pré-requisitos: Docker e Docker Compose.
 
 ```bash
+git clone https://github.com/Calebemesquita/Achou-UFC.git
+cd Achou-UFC
 cp .env.example .env
+docker compose up --build -d
 ```
 
-> **Nota**: O arquivo `.env` já possui valores padrão configurados para funcionar com o Docker localmente.
-
-#### 3. Subir os contêineres com o Docker Compose
+A aplicação fica em [http://localhost:8000](http://localhost:8000). O Compose cria o schema e as categorias e locais básicos na primeira inicialização do volume do banco. O túnel Cloudflare fica desligado por padrão. Para habilitá-lo de propósito:
 
 ```bash
-docker-compose up -d --build
+docker compose --profile tunnel up --build -d
 ```
 
-Este comando irá baixar as imagens do PHP e PostgreSQL, instalar as dependências do Composer e inicializar o banco de dados (criando as tabelas e inserindo os dados iniciais).
+### Dados de demonstração
 
-#### 4. Acessar a aplicação
+Os usuários e itens fictícios ficam em `docker/seed-dev.sql`; o Compose não os aplica automaticamente. Para carregá-los no banco local criado com os valores padrão do `.env.example`:
 
-Abra o seu navegador e acesse: **[http://localhost:8000](http://localhost:8000)**
-
-## 📂 Estrutura do Projeto
-
-```text
-.
-├── .env.example          # Modelo de variáveis de ambiente
-├── docker-compose.yml    # Orquestração dos contêineres Docker
-├── Dockerfile            # Imagem do servidor PHP/Apache
-├── composer.json         # Dependências do backend
-├── docker/
-│   └── init.sql          # Script SQL de criação das tabelas (executado automaticamente)
-├── public/
-│   ├── index.php         # Ponto de entrada (Front Controller) da API
-│   └── .htaccess         # Redirecionamentos do Apache
-├── src/
-│   ├── Controllers/      # Lógica de negócio e respostas HTTP da API
-│   ├── Core/             # Classes base (Database, Router, Request, RateLimiter)
-│   ├── Middlewares/      # Filtros de requisição (ex: autenticação JWT)
-│   └── Models/           # Acesso ao banco de dados (PostgreSQL)
-├── assets/               # Imagens estáticas e logotipos
-├── css/                  # Estilos organizados por componentes e seções
-├── js/                   # Scripts frontend (consumo da API, interatividade)
-└── *.html                # Arquivos de interface do usuário
+```bash
+docker compose exec -T db psql -U achou_user -d achou_ufc < docker/seed-dev.sql
 ```
 
-## 👥 Autores
+Esse arquivo inclui uma conta administrativa e senhas conhecidas para uso local. Não aplique esses dados em produção.
 
-Este projeto foi concebido e desenvolvido pelos alunos de Ciência da Computação:
+### Configuração
+
+O `.env.example` configura um ambiente local. `APP_ENV=local` permite que a API aceite o token de reCAPTCHA de desenvolvimento quando `RECAPTCHA_SECRET_KEY` está vazia. Fora do desenvolvimento, configure `APP_ENV=production`, defina uma chave JWT própria com pelo menos 32 caracteres e configure as chaves de reCAPTCHA, SMTP e Supabase necessárias para os recursos usados.
+
+A porta do PostgreSQL não é publicada no host pelo Compose. A API se conecta ao serviço `db` pela rede interna do Compose.
+
+## Banco de dados existente
+
+Os scripts em `/docker-entrypoint-initdb.d` só rodam quando o volume do PostgreSQL está vazio. Em um banco existente, aplique as migrações necessárias explicitamente. Para adicionar a versão de sessão:
+
+```bash
+docker compose exec -T db psql -U achou_user -d achou_ufc < docker/migrations/001_add_token_version.sql
+```
+
+Para conferir registros antigos com entidades HTML antes da conversão:
+
+```bash
+docker compose exec api php scripts/migrate-html-entities.php
+```
+
+Depois de revisar a contagem, `--apply` grava a conversão em uma transação:
+
+```bash
+docker compose exec api php scripts/migrate-html-entities.php --apply
+```
+
+## Testes e estilo
+
+A suíte usa uma base PostgreSQL isolada chamada `achou_test`. Os testes recusam executar se `APP_ENV=test` e `DB_NAME=achou_test` não estiverem configurados. O workflow de CI inicia essa base, aplica `docker/schema.sql` e executa:
+
+```bash
+composer test
+```
+
+Para conferir o estilo PHP localmente:
+
+```bash
+vendor/bin/php-cs-fixer fix
+```
+
+## Rotas principais da API
+
+As rotas protegidas esperam `Authorization: Bearer <token>`. O cadastro, login, confirmação e reenvio de confirmação não exigem sessão. As rotas administrativas exigem um JWT com papel `admin`.
+
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `POST` | `/api/register` | Público | Cadastra estudante e inicia confirmação de email |
+| `POST` | `/api/login` | Público | Autentica e emite JWT |
+| `POST` | `/api/verify-email` | Público | Confirma o código enviado por email |
+| `POST` | `/api/resend-verification` | Público | Reenvia código de confirmação |
+| `POST` | `/api/logout` | Autenticado | Invalida as sessões atuais do usuário |
+| `GET` | `/api/usuarios` | Admin | Lista usuários com filtros e paginação |
+| `PUT` | `/api/usuarios/{id}` | Próprio usuário ou admin | Atualiza perfil; troca de email não é permitida nesta rota |
+| `PUT` | `/api/usuarios/{id}/senha` | Próprio usuário ou admin autorizado | Altera senha e encerra as sessões anteriores |
+| `GET`, `POST` | `/api/locais` | Autenticado / admin | Lista locais / cadastra local |
+| `GET`, `PUT`, `DELETE` | `/api/locais/{id}` | Autenticado / admin | Consulta / atualiza / remove local |
+| `GET`, `POST` | `/api/categorias` | Autenticado / admin | Lista categorias / cadastra categoria |
+| `GET`, `PUT`, `DELETE` | `/api/categorias/{id}` | Autenticado / admin | Consulta / atualiza / remove categoria |
+| `GET`, `POST` | `/api/itens` | Autenticado / admin | Lista itens / cadastra item |
+| `GET`, `PUT`, `DELETE` | `/api/itens/{id}` | Autenticado / admin | Consulta / atualiza / arquiva item |
+| `POST` | `/api/reivindicacoes` | Aluno | Solicita reivindicação de item |
+| `GET` | `/api/reivindicacoes/minhas` | Autenticado | Lista as próprias reivindicações |
+| `GET` | `/api/reivindicacoes` | Admin | Lista reivindicações para análise |
+| `PUT` | `/api/reivindicacoes/{id}/status` | Admin | Aprova ou recusa reivindicação |
+
+## Contribuições deste snapshot
+
+- Separação do schema inicial e dos dados fictícios de desenvolvimento.
+- Validação de entradas, armazenamento de texto puro e escaping de valores inseridos no email HTML.
+- Revogação de JWT por versão de sessão no logout, na troca de senha e na mudança de permissão.
+- Regras de item e autenticação isoladas em serviços, com validação e upload de foto em classes próprias.
+- Testes PHPUnit para validação de texto, JWT, foto e regras de reivindicação, executados no CI com PostgreSQL.
+
+## Créditos
+
+Projeto desenvolvido por estudantes de Ciência da Computação da UFC Campus Quixadá:
 
 - Willian Silva
 - Calebe Mesquita
