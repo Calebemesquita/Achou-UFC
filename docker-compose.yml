@@ -26,6 +26,7 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: achados_cloudflared
     restart: unless-stopped
+    profiles: ["tunnel"]
     command: tunnel --no-autoupdate --url http://api:80
     depends_on:
       - api
