@@ -33,7 +33,7 @@ class Environment
             if (strpos($line, '=') !== false) {
                 // Divide apenas no primeiro '=', preservando '=' que possam estar na senha do banco
                 list($key, $value) = explode('=', $line, 2);
-                
+
                 $key = trim($key);
                 $value = trim($value);
 

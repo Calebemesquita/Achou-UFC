@@ -1,4 +1,5 @@
 <?php
+
 namespace Core;
 
 use Core\Request;
@@ -60,7 +61,9 @@ class Router
 
             $params = [$this->request];
             foreach ($matches as $key => $value) {
-                if (!is_string($key)) continue;
+                if (!is_string($key)) {
+                    continue;
+                }
 
                 if (!ctype_digit((string) $value) || (int) $value <= 0) {
                     http_response_code(404);
@@ -82,10 +85,14 @@ class Router
         }
 
         foreach ($this->routers as $metodo => $rotasDoMetodo) {
-            if ($metodo === $method) continue;
+            if ($metodo === $method) {
+                continue;
+            }
 
             foreach ($rotasDoMetodo as $route => $_) {
-                if (!preg_match($this->buildPattern($route), $path)) continue;
+                if (!preg_match($this->buildPattern($route), $path)) {
+                    continue;
+                }
 
                 $permitidos = [];
                 foreach ($this->routers as $m => $rts) {

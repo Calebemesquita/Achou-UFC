@@ -34,7 +34,7 @@ abstract class BaseModel
         return $result;
     }
 
-  
+
     public function softDelete(int $id): bool
     {
         $sql  = "UPDATE {$this->table} SET deleted_at = NOW() WHERE id = :id AND deleted_at IS NULL";

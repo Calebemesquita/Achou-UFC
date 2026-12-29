@@ -27,7 +27,7 @@ class CategoriaController
         $dados = $request->getBody();
 
         $nome = $this->sanitizarNome($dados['nome'] ?? null);
-        
+
         if (empty($nome)) {
             http_response_code(400);
             echo json_encode([
