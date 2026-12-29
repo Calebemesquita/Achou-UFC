@@ -11,6 +11,7 @@ use Exception;
 use Models\ItemPerdido;
 use Models\Categoria;
 use Models\Local;
+use Services\ItemService;
 use Validators\ItemValidator;
 
 class ItemController
@@ -116,25 +117,9 @@ class ItemController
             $data_encontrado = $data_raw;
         }
 
-        $itemModel = new ItemPerdido();
-
         try {
             $foto_url = $this->resolverFotoUrl($dados);
-
-            if ($itemModel->findActiveDuplicate(
-                $titulo,
-                $descricao,
-                $data_encontrado,
-                $local_id,
-                $categoria_id,
-                $registrado_por
-            )) {
-                http_response_code(409);
-                echo json_encode(['error' => 'Este item já foi cadastrado com os mesmos dados. Revise a lista antes de reenviar.']);
-                return;
-            }
-
-            $id = $itemModel->create(
+            $id = (new ItemService())->createItem(
                 $titulo,
                 $descricao,
                 $data_encontrado,
@@ -147,6 +132,9 @@ class ItemController
 
             http_response_code(201);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Item registrado com sucesso.', 'id' => $id]);
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo json_encode(['error' => $e->getMessage()]);
         } catch (\InvalidArgumentException $e) {
             http_response_code(400);
             echo json_encode(['error' => $e->getMessage()]);
@@ -358,21 +346,7 @@ class ItemController
                 $foto_url = $itemAtual['foto_url'];
             }
 
-            if ($itemModel->findActiveDuplicate(
-                $titulo,
-                $descricao,
-                $data_encontrado,
-                $local_id,
-                $categoria_id,
-                (int) $itemAtual['registrado_por'],
-                $id
-            )) {
-                http_response_code(409);
-                echo json_encode(['error' => 'Já existe outro item ativo com os mesmos dados.']);
-                return;
-            }
-
-            $itemModel->update(
+            (new ItemService())->updateItem(
                 $id,
                 $titulo,
                 $descricao,
@@ -380,11 +354,15 @@ class ItemController
                 $foto_url,
                 $local_id,
                 $categoria_id,
+                (int) $itemAtual['registrado_por'],
                 $status
             );
 
             http_response_code(200);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Item atualizado com sucesso.']);
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo json_encode(['error' => $e->getMessage()]);
         } catch (\InvalidArgumentException $e) {
             http_response_code(400);
             echo json_encode(['error' => $e->getMessage()]);
