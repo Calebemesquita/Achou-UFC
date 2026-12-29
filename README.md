@@ -18,8 +18,10 @@ flowchart LR
     apache --> front[public/index.php]
     front --> router[Router]
     router --> controllers[Controllers]
-    controllers --> validation[Validators and Services]
+    controllers --> validators[Validators]
+    controllers --> services[Services]
     controllers --> models[Models]
+    services --> models
     models --> db[(PostgreSQL)]
     services --> storage[Supabase Storage]
     controllers --> mailer[SMTP mail]
