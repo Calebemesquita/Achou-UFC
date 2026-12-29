@@ -27,6 +27,7 @@ class Usuario extends BaseModel
                          u.senha,
                          u.role,
                          u.email_verificado_em,
+                         u.token_version,
                          a.matricula,
                          ad.siap
                   FROM {$this->table} u
@@ -299,7 +300,10 @@ class Usuario extends BaseModel
     public function update(int $id, string $nome, string $email, string $role): bool
     {
         $sql = "UPDATE {$this->table}
-                SET nome = :nome, email = :email, role = :role
+                SET nome = :nome,
+                    email = :email,
+                    token_version = token_version + CASE WHEN role <> :role_compare THEN 1 ELSE 0 END,
+                    role = :role_update
                 WHERE id = :id";
 
         $stmt = $this->db->prepare($sql);
@@ -307,7 +311,8 @@ class Usuario extends BaseModel
             'id' => $id,
             'nome' => $nome,
             'email' => $email,
-            'role' => $role,
+            'role_compare' => $role,
+            'role_update' => $role,
         ]);
         return $stmt->rowCount() > 0;
     }
@@ -315,9 +320,21 @@ class Usuario extends BaseModel
     public function updatePassword(int $id, string $nova_senha): bool
     {
         $hash = password_hash($nova_senha, PASSWORD_BCRYPT, ['cost' => 12]);
-        $sql = "UPDATE {$this->table} SET senha = :senha WHERE id = :id";
+        $sql = "UPDATE {$this->table}
+                SET senha = :senha, token_version = token_version + 1
+                WHERE id = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute(['id' => $id, 'senha' => $hash]);
+    }
+
+    public function invalidateSessions(int $id): bool
+    {
+        $stmt = $this->db->prepare("UPDATE {$this->table}
+                                    SET token_version = token_version + 1
+                                    WHERE id = :id");
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
     }
 
     private function buildWhereClause(array $filtros): array

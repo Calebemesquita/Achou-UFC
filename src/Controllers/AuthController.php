@@ -299,6 +299,7 @@ class AuthController
             'exp'  => time() + $tempoExpiracao,
             'sub'  => $user['id'],
             'role' => $user['role'],
+            'token_version' => (int) $user['token_version'],
         ];
 
         $jwtSecret = $_ENV['JWT_SECRET'] ?? '';
@@ -435,6 +436,12 @@ class AuthController
     {
         header('Content-Type: application/json');
         $payload = AuthMiddleware::handle();
+        $usuarioModel = new Usuario();
+        if (!$usuarioModel->invalidateSessions((int) $payload->sub)) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Usuário não encontrado.']);
+            return;
+        }
 
         http_response_code(200);
         echo json_encode([
