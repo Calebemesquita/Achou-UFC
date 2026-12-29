@@ -165,17 +165,6 @@ class Reivindicacao extends BaseModel
                 throw new \InvalidArgumentException('Este item já está em análise por outra reivindicação.');
             }
 
-            $stmtLimite = $this->db->prepare(
-                "SELECT COUNT(*)
-                 FROM {$this->table}
-                 WHERE aluno_id = :aluno_id
-                   AND status_reivindicacao = 'pendente'"
-            );
-            $stmtLimite->execute(['aluno_id' => $aluno_id]);
-            if ((int) $stmtLimite->fetchColumn() >= self::MAX_REIVINDICACOES_PENDENTES_POR_ALUNO) {
-                throw new \DomainException('Você já possui 3 reivindicações pendentes. Aguarde a avaliação de uma delas antes de enviar outra.');
-            }
-
             $stmtInsert = $this->db->prepare(
                 "INSERT INTO {$this->table}
                     (status_reivindicacao, item_id, aluno_id)
