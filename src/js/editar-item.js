@@ -122,7 +122,6 @@ document.getElementById('form-editar').addEventListener('submit', async function
         categoria_id: Number(document.getElementById('sel-categoria').value),
         local_id: Number(document.getElementById('sel-local').value),
         data_encontrado: document.getElementById('input-data').value,
-        status: document.getElementById('sel-status').value,
         foto_url: fotoUrl
     };
 
