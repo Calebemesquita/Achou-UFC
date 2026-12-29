@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS usuario (
     criado_em           TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     role                VARCHAR(20)  NOT NULL CHECK (role IN ('admin', 'aluno')),
     email_verificado_em TIMESTAMPTZ,
+    token_version       INTEGER      NOT NULL DEFAULT 0,
     CONSTRAINT uq_usuario_email UNIQUE (email)
 );
 
