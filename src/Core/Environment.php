@@ -6,9 +6,6 @@ use Exception;
 
 class Environment
 {
-    /**
-     * Carrega as variáveis do arquivo .env para o ambiente global do PHP
-     */
     public static function load(string $dir): void
     {
         $path = $dir . '/.env';
