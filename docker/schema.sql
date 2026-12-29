@@ -1,6 +1,6 @@
 -- =============================================================
---  Achou! UFC Quixadá — schema.sql
---  Tabelas, índices e categorias/locais necessários para a aplicação
+--  Achou! UFC Quixadá — init.sql
+--  Ordem: tabelas → índices → seeds obrigatórios → seeds de teste
 -- =============================================================
 
 -- ── Tabelas ──────────────────────────────────────────────────
