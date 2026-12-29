@@ -22,7 +22,15 @@ class AuthController
         header('Content-Type: application/json');
 
         $dados = $request->getBody();
-        if (!is_string($dados['email'] ?? null) || (!empty($dados['senha']) && !is_string($dados['senha']))) {
+        foreach (['nome', 'email', 'senha', 'role', 'matricula', 'recaptcha_token'] as $campo) {
+            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
+                http_response_code(400);
+                echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
+                return;
+            }
+        }
+
+        if (!is_string($dados['email'] ?? null)) {
             http_response_code(400);
             echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
             return;
@@ -199,7 +207,9 @@ class AuthController
 
         $dados = $request->getBody();
 
-        if (!is_string($dados['email'] ?? null) || (!empty($dados['senha']) && !is_string($dados['senha']))) {
+        if (!is_string($dados['email'] ?? null)
+            || !is_string($dados['senha'] ?? null)
+            || (isset($dados['recaptcha_token']) && !is_string($dados['recaptcha_token']))) {
             http_response_code(400);
             echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
             return;
@@ -328,9 +338,12 @@ class AuthController
         header('Content-Type: application/json');
         $dados = $request->getBody();
 
-        if (!is_string($dados['email'] ?? null) || (!empty($dados['senha']) && !is_string($dados['senha']))) {
+        $codigo = $dados['codigo'] ?? null;
+        if (!is_string($dados['email'] ?? null)
+            || !is_string($codigo)
+            || !preg_match('/^\d{6}$/', $codigo)) {
             http_response_code(400);
-            echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
+            echo json_encode(['error' => 'Informe um email válido e um código de 6 dígitos.']);
             return;
         }
 
@@ -344,7 +357,7 @@ class AuthController
         RateLimiter::check($this->rateLimitKey($email), 'verify-email', 8, 300);
 
         $usuarioModel = new Usuario();
-        $resultado = $usuarioModel->verificarCodigoEmail($email, (string) $dados['codigo']);
+        $resultado = $usuarioModel->verificarCodigoEmail($email, $codigo);
 
         if (!$resultado['ok']) {
             http_response_code(400);
@@ -363,7 +376,7 @@ class AuthController
     {
         header('Content-Type: application/json');
         $dados = $request->getBody();
-        if (!is_string($dados['email'] ?? null) || (!empty($dados['senha']) && !is_string($dados['senha']))) {
+        if (!is_string($dados['email'] ?? null)) {
             http_response_code(400);
             echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
             return;

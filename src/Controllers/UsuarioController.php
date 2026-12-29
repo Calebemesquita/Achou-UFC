@@ -33,13 +33,13 @@ class UsuarioController
 
         $filtros = [];
 
-        if (!empty($query['role'])) {
+        if (is_string($query['role'] ?? null) && $query['role'] !== '') {
             $roleQuery = strtolower(htmlspecialchars(strip_tags($query['role']), ENT_QUOTES, 'UTF-8'));
             if (in_array($roleQuery, ['admin', 'aluno'], true)) {
                 $filtros['role'] = $roleQuery;
             }
         }
-        if (!empty($query['busca'])) {
+        if (is_string($query['busca'] ?? null) && $query['busca'] !== '') {
             $filtros['busca'] = Texto::limpar($query['busca']);
         }
 
@@ -83,9 +83,9 @@ class UsuarioController
 
         $dados = $request->getBody();
 
-        if (empty($dados['nome']) || empty($dados['email'])) {
+        if (!is_string($dados['nome'] ?? null) || !is_string($dados['email'] ?? null)) {
             http_response_code(400);
-            echo json_encode(['error' => 'Nome e email são obrigatórios.']);
+            echo json_encode(['error' => 'Nome e email devem ser strings.']);
             return;
         }
 
@@ -100,6 +100,12 @@ class UsuarioController
 
         $nome  = Texto::limpar($dados['nome']);
         $email = filter_var($dados['email'], FILTER_VALIDATE_EMAIL);
+        if (isset($dados['role']) && !is_string($dados['role'])) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Role deve ser uma string.']);
+            return;
+        }
+
         $role  = !empty($dados['role'])
             ? strtolower(htmlspecialchars(strip_tags($dados['role']), ENT_QUOTES, 'UTF-8'))
             : $existe['role'];
@@ -208,10 +214,18 @@ class UsuarioController
         $usuarioLogado = AuthMiddleware::handle();
         $dados         = $request->getBody();
 
-        if (empty($dados['nova_senha'])) {
+        if (!is_string($dados['nova_senha'] ?? null) || $dados['nova_senha'] === '') {
             http_response_code(400);
-            echo json_encode(['error' => 'O campo nova_senha é obrigatório.']);
+            echo json_encode(['error' => 'O campo nova_senha deve conter uma string.']);
             return;
+        }
+
+        foreach (['senha_atual', 'senha_admin'] as $campo) {
+            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
+                http_response_code(400);
+                echo json_encode(['error' => "O campo {$campo} deve ser uma string."]);
+                return;
+            }
         }
 
         if (strlen($dados['nova_senha']) < 8 || strlen($dados['nova_senha']) > 72) {
