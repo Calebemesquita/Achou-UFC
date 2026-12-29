@@ -3,6 +3,7 @@
 namespace Controllers;
 
 use Core\Request;
+use Core\Texto;
 use Middlewares\AuthMiddleware;
 use Models\Usuario;
 use Exception;
@@ -39,7 +40,7 @@ class UsuarioController
             }
         }
         if (!empty($query['busca'])) {
-            $filtros['busca'] = htmlspecialchars(strip_tags($query['busca']), ENT_QUOTES, 'UTF-8');
+            $filtros['busca'] = Texto::limpar($query['busca']);
         }
 
         $usuarioModel = new Usuario();
@@ -97,7 +98,7 @@ class UsuarioController
             return;
         }
 
-        $nome  = htmlspecialchars(strip_tags($dados['nome']), ENT_QUOTES, 'UTF-8');
+        $nome  = Texto::limpar($dados['nome']);
         $email = filter_var($dados['email'], FILTER_VALIDATE_EMAIL);
         $role  = !empty($dados['role'])
             ? strtolower(htmlspecialchars(strip_tags($dados['role']), ENT_QUOTES, 'UTF-8'))

@@ -3,6 +3,7 @@
 namespace Controllers;
 
 use Core\Request;
+use Core\Texto;
 use Middlewares\AuthMiddleware;
 use Models\Reivindicacao;
 use Exception;
@@ -90,7 +91,7 @@ class ReivindicacaoController
         $filtros = [];
 
         if (!empty($query['status_reivindicacao'])) {
-            $statusFiltro = strtolower(htmlspecialchars(strip_tags($query['status_reivindicacao']), ENT_QUOTES, 'UTF-8'));
+            $statusFiltro = strtolower(Texto::limpar($query['status_reivindicacao']));
             if (in_array($statusFiltro, ['pendente', 'aprovado', 'recusado'], true)) {
                 $filtros['status_reivindicacao'] = $statusFiltro;
             }
@@ -154,7 +155,7 @@ class ReivindicacaoController
         $dados = $request->getBody();
 
         $statusBruto = $dados['status'] ?? $dados['status_reivindicacao'] ?? '';
-        $novo_status = trim(htmlspecialchars(strip_tags((string) $statusBruto), ENT_QUOTES, 'UTF-8'));
+        $novo_status = is_string($statusBruto) ? Texto::limpar($statusBruto) : '';
 
         
         if (!in_array($novo_status, ['aprovado', 'recusado'], true)) {
@@ -190,14 +191,14 @@ class ReivindicacaoController
 
             $reivindicacaoModel->processarAvaliacao($id, $novo_status, $item_id, $status_item);
             $usuarioModel = new \Models\Usuario();
-            // teste
             $aluno = $usuarioModel->findById((int) $reivindicacao['aluno_id']);
             if ($aluno) {
+                $nomeSeguro = htmlspecialchars($aluno['nome'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 \Core\Mailer::enviar(
                     $aluno['email'],
                     $aluno['nome'],
                     'Sua reivindicação foi ' . $novo_status,
-                    "<p>Olá, {$aluno['nome']}.</p><p>Sua reivindicação foi <strong>{$novo_status}</strong>.</p>"
+                    "<p>Olá, {$nomeSeguro}.</p><p>Sua reivindicação foi <strong>{$novo_status}</strong>.</p>"
                 );
             }
 

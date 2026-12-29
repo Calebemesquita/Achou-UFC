@@ -11,6 +11,7 @@ use Core\RateLimiter;
 use PDOException;
 use Firebase\JWT\JWT;
 use Core\Request;
+use Core\Texto;
 use Core\Recaptcha;
 use Middlewares\AuthMiddleware;
 
@@ -101,7 +102,7 @@ class AuthController
 
         RateLimiter::check($this->rateLimitKey($email), 'register', 5, 300);
 
-        $nome  = htmlspecialchars(strip_tags($dados['nome']), ENT_QUOTES, 'UTF-8');
+        $nome  = Texto::limpar($dados['nome']);
         $senha = $dados['senha'];
 
         if (mb_strlen($nome) < 3 || mb_strlen($nome) > 150) {

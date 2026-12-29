@@ -3,6 +3,7 @@
 namespace Controllers;
 
 use Core\Request;
+use Core\Texto;
 use Middlewares\AuthMiddleware;
 use Models\Categoria;
 use Exception;
@@ -214,8 +215,7 @@ class CategoriaController
             return '';
         }
 
-        $nome = preg_replace('/\s+/u', ' ', trim(strip_tags($valor))) ?? '';
-        $nome = htmlspecialchars($nome, ENT_QUOTES, 'UTF-8');
+        $nome = Texto::limpar($valor);
 
         if (mb_strlen($nome) > 120) {
             return '';

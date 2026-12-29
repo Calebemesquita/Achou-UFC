@@ -4,6 +4,7 @@ namespace Controllers;
 
 use Core\Request;
 use Core\SupabaseStorage;
+use Core\Texto;
 use Middlewares\AuthMiddleware;
 use Exception;
 use Models\ItemPerdido;
@@ -507,8 +508,7 @@ class ItemController
 
         if (preg_match('/^[oOaCT]:[0-9]+:/', $valor)) return '';
 
-        $texto = preg_replace('/\s+/u', ' ', trim(strip_tags($valor))) ?? '';
-        $texto = htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');
+        $texto = Texto::limpar($valor);
 
         if (mb_strlen($texto) > $limite) {
             return '';
