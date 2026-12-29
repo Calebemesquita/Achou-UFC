@@ -122,7 +122,7 @@ class AuthController
         $dominio_valido = preg_match('/^[a-zA-Z0-9._%+-]+@(alu\.)?ufc\.br$/', $email);
 
         if (!$dominio_valido) {
-            http_response_code(400); 
+            http_response_code(400);
             echo json_encode(['error' => 'Apenas e-mails institucionais (@ufc.br ou @alu.ufc.br) são permitidos.']);
             return;
         }
@@ -190,7 +190,7 @@ class AuthController
                 http_response_code(500);
                 echo json_encode(['error' => 'Erro interno ao registrar usuário.']);
             }
-            error_log('Erro de BD no registro: ' . $e->getMessage()); 
+            error_log('Erro de BD no registro: ' . $e->getMessage());
         } catch (\Exception $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();

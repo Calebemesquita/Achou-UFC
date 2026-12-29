@@ -5,7 +5,6 @@ namespace Models;
 use Models\BaseModel;
 use PDO;
 
-
 class Categoria extends BaseModel
 {
     protected string $table = 'categoria';

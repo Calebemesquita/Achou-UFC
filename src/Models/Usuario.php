@@ -42,7 +42,7 @@ class Usuario extends BaseModel
 
         $hashValidacao = $user ? $user['senha'] : self::DUMMY_HASH;
         $ok = password_verify($senha, $hashValidacao);
-        
+
         if (!$user || !$ok) {
             return null;
         }

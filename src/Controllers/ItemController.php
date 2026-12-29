@@ -55,7 +55,7 @@ class ItemController
             }
         }
 
-        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64']))  {
+        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64'])) {
             http_response_code(400);
             echo json_encode(['error' => "O campo 'foto_base64' deve ser um objeto."]);
             return;
@@ -96,7 +96,7 @@ class ItemController
             return;
         }
 
-       
+
         $statusRaw = isset($dados['status']) ? trim((string)$dados['status']) : 'disponivel';
 
         if (!in_array($statusRaw, self::STATUS_CRIACAO, true)) {
@@ -131,7 +131,11 @@ class ItemController
         $data_encontrado = date('Y-m-d');
         if (array_key_exists('data_encontrado', $dados)) {
             $data_raw = trim((string) $dados['data_encontrado']);
-            if ($data_raw === '') { http_response_code(400); echo json_encode(['error' => 'Data não pode ser vazia.']); return; }
+            if ($data_raw === '') {
+                http_response_code(400);
+                echo json_encode(['error' => 'Data não pode ser vazia.']);
+                return;
+            }
             $d = \DateTime::createFromFormat('!Y-m-d', $data_raw);
             if (!$d || $d->format('Y-m-d') !== $data_raw) {
                 http_response_code(400);
@@ -199,11 +203,15 @@ class ItemController
 
         $query = $request->getQuery();
 
-        $page  = isset($query['page'])  ? (int) $query['page']  : 1;
+        $page  = isset($query['page']) ? (int) $query['page'] : 1;
         $limit = isset($query['limit']) ? (int) $query['limit'] : 20;
 
-        if ($page < 1) $page = 1;
-        if ($limit < 1 || $limit > 100) $limit = 20;
+        if ($page < 1) {
+            $page = 1;
+        }
+        if ($limit < 1 || $limit > 100) {
+            $limit = 20;
+        }
 
         $offset = ($page - 1) * $limit;
 
@@ -264,7 +272,7 @@ class ItemController
         try {
             $item = $itemModel->findById($id);
 
-            
+
             if (!$item || trim($item['status']) === 'arquivado') {
                 http_response_code(404);
                 echo json_encode(['error' => 'Item não encontrado.']);
@@ -316,7 +324,7 @@ class ItemController
                 return;
             }
         }
-        
+
         $itemModel = new ItemPerdido();
 
         $itemAtual = $itemModel->findById($id);
@@ -478,13 +486,13 @@ class ItemController
                 echo json_encode(['error' => 'Item não encontrado.']);
                 return;
             }
-            
+
             if (trim($itemAtual['status']) === 'arquivado') {
                 http_response_code(404);
                 echo json_encode(['error' => 'Item não encontrado.']);
                 return;
             }
-            
+
             $itemModel->updateStatus($id, 'arquivado');
             http_response_code(200);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Item arquivado com sucesso.']);
@@ -506,7 +514,9 @@ class ItemController
             return '';
         }
 
-        if (preg_match('/^[oOaCT]:[0-9]+:/', $valor)) return '';
+        if (preg_match('/^[oOaCT]:[0-9]+:/', $valor)) {
+            return '';
+        }
 
         $texto = Texto::limpar($valor);
 
@@ -586,7 +596,7 @@ class ItemController
         }
 
         $ip = gethostbyname($host);
-        if(filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             return false;
         }
 

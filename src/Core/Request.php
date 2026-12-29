@@ -40,7 +40,7 @@ class Request
         return $this->get;
     }
 
- 
+
     public function getBody(): array
     {
         $method = $this->getMethod();

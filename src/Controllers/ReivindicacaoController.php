@@ -22,7 +22,7 @@ class ReivindicacaoController
         }
 
         $dados = $request->getBody();
-        if (isset($dados['aluno_id']) && (int) $dados['aluno_id'] !== (int) $usuarioLogado->sub)  {
+        if (isset($dados['aluno_id']) && (int) $dados['aluno_id'] !== (int) $usuarioLogado->sub) {
             http_response_code(403);
             echo json_encode(['error' => 'Violação de segurança: aluno_id não pode ser forjado.']);
             return;
@@ -80,11 +80,15 @@ class ReivindicacaoController
 
         $query = $request->getQuery();
 
-        $page  = isset($query['page'])  ? (int) $query['page']  : 1;
+        $page  = isset($query['page']) ? (int) $query['page'] : 1;
         $limit = isset($query['limit']) ? (int) $query['limit'] : 20;
 
-        if ($page < 1) $page = 1;
-        if ($limit < 1 || $limit > 100) $limit = 20;
+        if ($page < 1) {
+            $page = 1;
+        }
+        if ($limit < 1 || $limit > 100) {
+            $limit = 20;
+        }
 
         $offset = ($page - 1) * $limit;
 
@@ -149,7 +153,7 @@ class ReivindicacaoController
         $statusBruto = $dados['status'] ?? $dados['status_reivindicacao'] ?? '';
         $novo_status = is_string($statusBruto) ? Texto::limpar($statusBruto) : '';
 
-        
+
         if (!in_array($novo_status, ['aprovado', 'recusado'], true)) {
             http_response_code(400);
             echo json_encode(['error' => 'Status inválido. Use: aprovado ou recusado.']);
@@ -218,12 +222,12 @@ class ReivindicacaoController
         $query = $request->getQuery();
         $limit = 100;
         $offset = 0;
-        
-        $filtros = ['aluno_id' => (int) $usuarioLogado->sub]; 
-        
+
+        $filtros = ['aluno_id' => (int) $usuarioLogado->sub];
+
         $reivindicacaoModel = new Reivindicacao();
         $reivindicacoes = $reivindicacaoModel->findAllWithDetails($limit, $offset, $filtros);
-        
+
         http_response_code(200);
         echo json_encode(['sucesso' => true, 'data' => $reivindicacoes]);
     }

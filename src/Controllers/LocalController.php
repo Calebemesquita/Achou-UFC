@@ -42,7 +42,7 @@ class LocalController
             }
 
             $id_local = $localModel->create($nome_local, $descricao);
-            
+
             http_response_code(201);
             echo json_encode([
                 'sucesso' => true,
@@ -61,7 +61,7 @@ class LocalController
             http_response_code(500);
             echo json_encode(['error' => 'Erro interno ao salvar o local.']);
         }
-    }    
+    }
 
     public function listLocal(Request $request): void
     {
@@ -85,7 +85,7 @@ class LocalController
             echo json_encode(['error' => 'Erro interno ao buscar locais.']);
         }
     }
-    
+
     public function show(Request $request, int $id): void
     {
         header('Content-Type: application/json');
@@ -138,11 +138,11 @@ class LocalController
         }
 
         $localModel = new Local();
-        
+
         try {
-            
+
             $existe = $localModel->findById($id);
-            
+
             if (!$existe) {
                 http_response_code(404);
                 echo json_encode(['error' => 'Local não encontrado.']);
@@ -159,9 +159,9 @@ class LocalController
             $localModel->update($id, $nome_local, $descricao);
             http_response_code(200);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Local atualizado com sucesso.']);
-            return;      
+            return;
 
-            
+
         } catch (\PDOException $e) {
             if ($e->getCode() == 23505 || strpos($e->getMessage(), 'uq_local_nome') !== false) {
                 http_response_code(409);

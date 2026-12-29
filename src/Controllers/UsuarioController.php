@@ -23,11 +23,15 @@ class UsuarioController
 
         $query = $request->getQuery();
 
-        $page  = isset($query['page'])  ? (int) $query['page']  : 1;
+        $page  = isset($query['page']) ? (int) $query['page'] : 1;
         $limit = isset($query['limit']) ? (int) $query['limit'] : 20;
 
-        if ($page < 1) $page = 1;
-        if ($limit < 1 || $limit > 100) $limit = 20;
+        if ($page < 1) {
+            $page = 1;
+        }
+        if ($limit < 1 || $limit > 100) {
+            $limit = 20;
+        }
 
         $offset = ($page - 1) * $limit;
 
@@ -141,7 +145,7 @@ class UsuarioController
                 echo json_encode(['error' => 'Confirme sua senha de administrador para promover este usuário a admin.']);
                 return;
             }
-        
+
             $adminLogado = $usuarioModel->findByIdComSenha((int) $usuarioLogado->sub);
             if (!$adminLogado || !password_verify($dados['senha_admin'], $adminLogado['senha'])) {
                 http_response_code(403);
@@ -157,7 +161,7 @@ class UsuarioController
         }
 
         $dominio_valido = preg_match('/^[a-zA-Z0-9._%+-]+@(alu\.)?ufc\.br$/', $email);
-        
+
         if (!$dominio_valido) {
             http_response_code(400);
             echo json_encode(['error' => 'Apenas e-mails institucionais (@ufc.br ou @alu.ufc.br) são permitidos.']);
