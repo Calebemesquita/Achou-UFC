@@ -26,6 +26,7 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: achados_cloudflared
     restart: unless-stopped
+    profiles: ["tunnel"]
     command: tunnel --no-autoupdate --url http://api:80
     depends_on:
       - api
@@ -43,7 +44,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASS}
     volumes:
       - postgres_data:/var/lib/postgresql/data     # dados persistem entre restarts
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:Z  # cria as tabelas na 1ª vez
+      - ./docker/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro,Z
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
