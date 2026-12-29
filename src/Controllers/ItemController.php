@@ -5,11 +5,13 @@ namespace Controllers;
 use Core\Request;
 use Core\SupabaseStorage;
 use Core\Texto;
+use Core\Response;
 use Middlewares\AuthMiddleware;
 use Exception;
 use Models\ItemPerdido;
 use Models\Categoria;
 use Models\Local;
+use Validators\ItemValidator;
 
 class ItemController
 {
@@ -46,56 +48,20 @@ class ItemController
         }
 
         $dados = $request->getBody();
-        $camposString = ['titulo', 'descricao', 'status', 'data_encontrado', 'foto_url'];
-        foreach ($camposString as $campo) {
-            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser uma string."]);
-                return;
-            }
-        }
-
-        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64'])) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo 'foto_base64' deve ser um objeto."]);
+        $validationError = ItemValidator::validatePayload($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
-        $camposInt = ['categoria_id', 'local_id'];
-        foreach ($camposInt as $campo) {
-            if (isset($dados[$campo]) && !is_numeric($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser numérico."]);
-                return;
-            }
-        }
-
-        if (empty($dados['titulo']) || empty($dados['categoria_id']) || empty($dados['local_id'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Título, categoria_id e local_id são obrigatórios.']);
-            return;
-        }
-
-        if (!$this->validarTamanhoTexto($dados['titulo'], 255, 'título')
-            || !$this->validarTamanhoTexto($dados['descricao'] ?? '', 5000, 'descrição')) {
+        $validationError = ItemValidator::validateTextFields($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
         $titulo = $this->sanitizarTexto($dados['titulo'], 255);
         $descricao = $this->sanitizarTexto($dados['descricao'] ?? '', 5000);
-
-        if (mb_strlen($titulo) < 3 || mb_strlen($titulo) > 255) {
-            http_response_code(400);
-            echo json_encode(['error' => 'O título deve ter entre 3 e 255 caracteres.']);
-            return;
-        }
-
-        if (mb_strlen($descricao) > 5000) {
-            http_response_code(400);
-            echo json_encode(['error' => 'A descrição não pode ter mais de 5000 caracteres.']);
-            return;
-        }
-
 
         $statusRaw = isset($dados['status']) ? trim((string)$dados['status']) : 'disponivel';
 
@@ -301,28 +267,10 @@ class ItemController
         }
 
         $dados     = $request->getBody();
-        $camposString = ['titulo', 'descricao', 'status', 'data_encontrado', 'foto_url'];
-        foreach ($camposString as $campo) {
-            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser uma string."]);
-                return;
-            }
-        }
-
-        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64'])) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo 'foto_base64' deve ser um objeto."]);
+        $validationError = ItemValidator::validatePayload($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
-        }
-
-        $camposInt = ['categoria_id', 'local_id'];
-        foreach ($camposInt as $campo) {
-            if (isset($dados[$campo]) && !is_numeric($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser numérico."]);
-                return;
-            }
         }
 
         $itemModel = new ItemPerdido();
@@ -334,32 +282,14 @@ class ItemController
             return;
         }
 
-        if (empty($dados['titulo']) || empty($dados['categoria_id']) || empty($dados['local_id'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Título, categoria_id e local_id são obrigatórios.']);
-            return;
-        }
-
-        if (!$this->validarTamanhoTexto($dados['titulo'], 255, 'título')
-            || !$this->validarTamanhoTexto($dados['descricao'] ?? '', 5000, 'descrição')) {
+        $validationError = ItemValidator::validateTextFields($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
         $titulo = $this->sanitizarTexto($dados['titulo'], 255);
         $descricao = $this->sanitizarTexto($dados['descricao'] ?? '', 5000);
-
-        if (mb_strlen($titulo) < 3 || mb_strlen($titulo) > 255) {
-            http_response_code(400);
-            echo json_encode(['error' => 'O título deve ter entre 3 e 255 caracteres.']);
-            return;
-        }
-
-        if (mb_strlen($descricao) > 5000) {
-            http_response_code(400);
-            echo json_encode(['error' => 'A descrição não pode ter mais de 5000 caracteres.']);
-            return;
-        }
-
         $categoria_id = (int) $dados['categoria_id'];
         $local_id     = (int) $dados['local_id'];
 
@@ -518,10 +448,6 @@ class ItemController
             return '';
         }
 
-        if (preg_match('/^[oOaCT]:[0-9]+:/', $valor)) {
-            return '';
-        }
-
         $texto = Texto::limpar($valor);
 
         if (mb_strlen($texto) > $limite) {
@@ -529,23 +455,6 @@ class ItemController
         }
 
         return $texto;
-    }
-
-    private function validarTamanhoTexto(mixed $valor, int $limite, string $nomeCampo): bool
-    {
-        if (!is_string($valor)) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo '{$nomeCampo}' deve ser uma string."]);
-            return false;
-        }
-
-        if (mb_strlen($valor) > $limite) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo '{$nomeCampo}' não pode ter mais de {$limite} caracteres."]);
-            return false;
-        }
-
-        return true;
     }
 
     private function normalizarStatus(mixed $status): string
