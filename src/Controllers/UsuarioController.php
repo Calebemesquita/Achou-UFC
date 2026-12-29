@@ -108,6 +108,13 @@ class UsuarioController
             echo json_encode(['error' => 'Formato de email inválido.']);
             return;
         }
+        $email = strtolower($email);
+
+        if ($email !== strtolower($existe['email'])) {
+            http_response_code(400);
+            echo json_encode(['error' => 'A troca de email exige uma nova verificação e não está disponível nesta rota.']);
+            return;
+        }
 
         if (!in_array($role, ['admin', 'aluno'], true)) {
             http_response_code(400);
