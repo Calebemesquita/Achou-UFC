@@ -66,8 +66,7 @@ class Router
                 }
 
                 if (!ctype_digit((string) $value) || (int) $value <= 0) {
-                    http_response_code(404);
-                    echo json_encode(['error' => 'Recurso não encontrado.']);
+                    Response::json(['error' => 'Recurso não encontrado.'], 404);
                     return;
                 }
 
@@ -103,14 +102,12 @@ class Router
                     }
                 }
 
-                http_response_code(405);
                 header('Allow: ' . implode(', ', array_unique($permitidos)));
-                echo json_encode(['error' => 'Método não permitido.']);
+                Response::json(['error' => 'Método não permitido.'], 405);
                 return;
             }
         }
 
-        http_response_code(404);
-        echo json_encode(['error' => 'Rota não encontrada.']);
+        Response::json(['error' => 'Rota não encontrada.'], 404);
     }
 }
