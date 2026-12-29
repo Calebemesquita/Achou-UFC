@@ -383,6 +383,7 @@ class ItemController
             return;
         }
 
+        $status = $itemAtual['status'];
         if (!empty($dados['status'])) {
             $statusRaw = $this->normalizarStatus($dados['status']);
             if (!in_array($statusRaw, self::STATUS_VALIDOS, true)) {
@@ -390,9 +391,12 @@ class ItemController
                 echo json_encode(['error' => 'Status do item inválido. Use: ' . implode(', ', self::STATUS_VALIDOS)]);
                 return;
             }
-            $status = $statusRaw;
-        } else {
-            $status = $itemAtual['status'];
+
+            if ($statusRaw !== $this->normalizarStatus($itemAtual['status'])) {
+                http_response_code(409);
+                echo json_encode(['error' => 'O status do item só pode ser alterado pelo fluxo de reivindicação.']);
+                return;
+            }
         }
 
         if (!empty($dados['data_encontrado'])) {
