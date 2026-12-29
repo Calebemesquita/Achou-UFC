@@ -6,7 +6,8 @@
             "Controllers\\": "src/Controllers/",
             "Models\\": "src/Models/",
             "Entity\\": "src/Entity/",
-            "Middlewares\\": "src/Middlewares/"
+            "Middlewares\\": "src/Middlewares/",
+            "Validators\\": "src/Validators/"
         }
     },
     "authors": [
