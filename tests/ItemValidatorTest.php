@@ -41,4 +41,16 @@ final class ItemValidatorTest extends TestCase
             ItemValidator::validateTextFields($payload)
         );
     }
+
+    public function test_reports_non_string_text_fields_without_throwing(): void
+    {
+        self::assertSame(
+            "O campo 'titulo' deve ser uma string.",
+            ItemValidator::validateTextFields([
+                'titulo' => ['invalid'],
+                'categoria_id' => 1,
+                'local_id' => 1,
+            ])
+        );
+    }
 }
