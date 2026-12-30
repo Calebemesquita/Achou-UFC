@@ -3,6 +3,7 @@
 namespace Middlewares;
 
 use Core\Database;
+use Core\Response;
 use Exception;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
@@ -13,50 +14,41 @@ class AuthMiddleware
 {
     public static function handle()
     {
-        header('Content-Type: application/json');
-
         $headers = getallheaders();
         $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? null;
 
         if (!$authHeader) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Token de autenticação não fornecido.']);
+            Response::json(['error' => 'Token de autenticação não fornecido.'], 401);
             exit;
         }
 
         if (!preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Formato de token inválido.']);
+            Response::json(['error' => 'Formato de token inválido.'], 401);
             exit;
         }
 
         $secretKey = $_ENV['JWT_SECRET'] ?? '';
         if ($secretKey === '') {
-            http_response_code(500);
-            echo json_encode(['error' => 'Configuração de segurança JWT ausente no servidor.']);
+            Response::json(['error' => 'Configuração de segurança JWT ausente no servidor.'], 500);
             exit;
         }
 
         try {
             $decoded = JWT::decode($matches[1], new \Firebase\JWT\Key($secretKey, 'HS256'));
         } catch (ExpiredException $exception) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Sessão expirada. Faça login novamente.']);
+            Response::json(['error' => 'Sessão expirada. Faça login novamente.'], 401);
             exit;
         } catch (SignatureInvalidException $exception) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Assinatura do token inválida.']);
+            Response::json(['error' => 'Assinatura do token inválida.'], 401);
             exit;
         } catch (Exception $exception) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Token inválido ou não autorizado.']);
+            Response::json(['error' => 'Token inválido ou não autorizado.'], 401);
             exit;
         }
 
         $userId = filter_var($decoded->sub ?? null, FILTER_VALIDATE_INT);
         if ($userId === false || !isset($decoded->token_version) || !is_int($decoded->token_version)) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Token inválido ou não autorizado.']);
+            Response::json(['error' => 'Token inválido ou não autorizado.'], 401);
             exit;
         }
 
@@ -68,14 +60,12 @@ class AuthMiddleware
             $currentVersion = $statement->fetchColumn();
         } catch (PDOException $exception) {
             error_log('AuthMiddleware: falha ao validar a sessão — ' . $exception->getMessage());
-            http_response_code(500);
-            echo json_encode(['error' => 'Não foi possível validar a sessão.']);
+            Response::json(['error' => 'Não foi possível validar a sessão.'], 500);
             exit;
         }
 
         if ($currentVersion === false || (int) $currentVersion !== $decoded->token_version) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Esta sessão foi encerrada. Faça login novamente.']);
+            Response::json(['error' => 'Esta sessão foi encerrada. Faça login novamente.'], 401);
             exit;
         }
 

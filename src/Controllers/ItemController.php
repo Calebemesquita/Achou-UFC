@@ -3,35 +3,21 @@
 namespace Controllers;
 
 use Core\Request;
-use Core\SupabaseStorage;
 use Core\Texto;
+use Core\Response;
 use Middlewares\AuthMiddleware;
 use Exception;
 use Models\ItemPerdido;
 use Models\Categoria;
 use Models\Local;
+use Services\ItemPhotoService;
+use Services\ItemService;
+use Validators\ItemValidator;
 
 class ItemController
 {
     private const STATUS_VALIDOS = ['disponivel', 'devolvido', 'arquivado', 'em_analise'];
     private const STATUS_CRIACAO = ['disponivel'];
-    private const FOTO_MAX_BYTES = 5242880;
-    private const FOTO_MAX_DIMENSION = 8000;
-    private const FOTO_MIMES_PERMITIDOS = [
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/webp' => 'webp',
-    ];
-    private const FOTO_DOMINIOS_PERMITIDOS = [
-        'images.unsplash.com',
-        'plus.unsplash.com',
-        'raw.githubusercontent.com',
-        'githubusercontent.com',
-        'i.imgur.com',
-        'imgur.com',
-        'placehold.co',
-        'picsum.photos',
-    ];
 
     public function store(Request $request): void
     {
@@ -46,56 +32,20 @@ class ItemController
         }
 
         $dados = $request->getBody();
-        $camposString = ['titulo', 'descricao', 'status', 'data_encontrado', 'foto_url'];
-        foreach ($camposString as $campo) {
-            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser uma string."]);
-                return;
-            }
-        }
-
-        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64'])) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo 'foto_base64' deve ser um objeto."]);
+        $validationError = ItemValidator::validatePayload($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
-        $camposInt = ['categoria_id', 'local_id'];
-        foreach ($camposInt as $campo) {
-            if (isset($dados[$campo]) && !is_numeric($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser numérico."]);
-                return;
-            }
-        }
-
-        if (empty($dados['titulo']) || empty($dados['categoria_id']) || empty($dados['local_id'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Título, categoria_id e local_id são obrigatórios.']);
-            return;
-        }
-
-        if (!$this->validarTamanhoTexto($dados['titulo'], 255, 'título')
-            || !$this->validarTamanhoTexto($dados['descricao'] ?? '', 5000, 'descrição')) {
+        $validationError = ItemValidator::validateTextFields($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
         $titulo = $this->sanitizarTexto($dados['titulo'], 255);
         $descricao = $this->sanitizarTexto($dados['descricao'] ?? '', 5000);
-
-        if (mb_strlen($titulo) < 3 || mb_strlen($titulo) > 255) {
-            http_response_code(400);
-            echo json_encode(['error' => 'O título deve ter entre 3 e 255 caracteres.']);
-            return;
-        }
-
-        if (mb_strlen($descricao) > 5000) {
-            http_response_code(400);
-            echo json_encode(['error' => 'A descrição não pode ter mais de 5000 caracteres.']);
-            return;
-        }
-
 
         $statusRaw = isset($dados['status']) ? trim((string)$dados['status']) : 'disponivel';
 
@@ -150,25 +100,9 @@ class ItemController
             $data_encontrado = $data_raw;
         }
 
-        $itemModel = new ItemPerdido();
-
         try {
-            $foto_url = $this->resolverFotoUrl($dados);
-
-            if ($itemModel->findActiveDuplicate(
-                $titulo,
-                $descricao,
-                $data_encontrado,
-                $local_id,
-                $categoria_id,
-                $registrado_por
-            )) {
-                http_response_code(409);
-                echo json_encode(['error' => 'Este item já foi cadastrado com os mesmos dados. Revise a lista antes de reenviar.']);
-                return;
-            }
-
-            $id = $itemModel->create(
+            $foto_url = (new ItemPhotoService())->resolve($dados);
+            $id = (new ItemService())->createItem(
                 $titulo,
                 $descricao,
                 $data_encontrado,
@@ -181,6 +115,9 @@ class ItemController
 
             http_response_code(201);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Item registrado com sucesso.', 'id' => $id]);
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo json_encode(['error' => $e->getMessage()]);
         } catch (\InvalidArgumentException $e) {
             http_response_code(400);
             echo json_encode(['error' => $e->getMessage()]);
@@ -301,28 +238,10 @@ class ItemController
         }
 
         $dados     = $request->getBody();
-        $camposString = ['titulo', 'descricao', 'status', 'data_encontrado', 'foto_url'];
-        foreach ($camposString as $campo) {
-            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser uma string."]);
-                return;
-            }
-        }
-
-        if (array_key_exists('foto_base64', $dados) && $dados['foto_base64'] !== '' && !is_array($dados['foto_base64'])) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo 'foto_base64' deve ser um objeto."]);
+        $validationError = ItemValidator::validatePayload($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
-        }
-
-        $camposInt = ['categoria_id', 'local_id'];
-        foreach ($camposInt as $campo) {
-            if (isset($dados[$campo]) && !is_numeric($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => "O campo '{$campo}' deve ser numérico."]);
-                return;
-            }
         }
 
         $itemModel = new ItemPerdido();
@@ -334,32 +253,14 @@ class ItemController
             return;
         }
 
-        if (empty($dados['titulo']) || empty($dados['categoria_id']) || empty($dados['local_id'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Título, categoria_id e local_id são obrigatórios.']);
-            return;
-        }
-
-        if (!$this->validarTamanhoTexto($dados['titulo'], 255, 'título')
-            || !$this->validarTamanhoTexto($dados['descricao'] ?? '', 5000, 'descrição')) {
+        $validationError = ItemValidator::validateTextFields($dados);
+        if ($validationError !== null) {
+            Response::json(['error' => $validationError], 400);
             return;
         }
 
         $titulo = $this->sanitizarTexto($dados['titulo'], 255);
         $descricao = $this->sanitizarTexto($dados['descricao'] ?? '', 5000);
-
-        if (mb_strlen($titulo) < 3 || mb_strlen($titulo) > 255) {
-            http_response_code(400);
-            echo json_encode(['error' => 'O título deve ter entre 3 e 255 caracteres.']);
-            return;
-        }
-
-        if (mb_strlen($descricao) > 5000) {
-            http_response_code(400);
-            echo json_encode(['error' => 'A descrição não pode ter mais de 5000 caracteres.']);
-            return;
-        }
-
         $categoria_id = (int) $dados['categoria_id'];
         $local_id     = (int) $dados['local_id'];
 
@@ -383,6 +284,7 @@ class ItemController
             return;
         }
 
+        $status = $itemAtual['status'];
         if (!empty($dados['status'])) {
             $statusRaw = $this->normalizarStatus($dados['status']);
             if (!in_array($statusRaw, self::STATUS_VALIDOS, true)) {
@@ -390,9 +292,12 @@ class ItemController
                 echo json_encode(['error' => 'Status do item inválido. Use: ' . implode(', ', self::STATUS_VALIDOS)]);
                 return;
             }
-            $status = $statusRaw;
-        } else {
-            $status = $itemAtual['status'];
+
+            if ($statusRaw !== $this->normalizarStatus($itemAtual['status'])) {
+                http_response_code(409);
+                echo json_encode(['error' => 'O status do item só pode ser alterado pelo fluxo de reivindicação.']);
+                return;
+            }
         }
 
         if (!empty($dados['data_encontrado'])) {
@@ -418,27 +323,13 @@ class ItemController
                 if (array_key_exists('foto_url', $dados) && empty($dados['foto_url']) && !array_key_exists('foto_base64', $dados)) {
                     $foto_url = null;
                 } else {
-                    $foto_url = $this->resolverFotoUrl($dados);
+                    $foto_url = (new ItemPhotoService())->resolve($dados);
                 }
             } else {
                 $foto_url = $itemAtual['foto_url'];
             }
 
-            if ($itemModel->findActiveDuplicate(
-                $titulo,
-                $descricao,
-                $data_encontrado,
-                $local_id,
-                $categoria_id,
-                (int) $itemAtual['registrado_por'],
-                $id
-            )) {
-                http_response_code(409);
-                echo json_encode(['error' => 'Já existe outro item ativo com os mesmos dados.']);
-                return;
-            }
-
-            $itemModel->update(
+            (new ItemService())->updateItem(
                 $id,
                 $titulo,
                 $descricao,
@@ -446,11 +337,15 @@ class ItemController
                 $foto_url,
                 $local_id,
                 $categoria_id,
+                (int) $itemAtual['registrado_por'],
                 $status
             );
 
             http_response_code(200);
             echo json_encode(['sucesso' => true, 'mensagem' => 'Item atualizado com sucesso.']);
+        } catch (\DomainException $e) {
+            http_response_code(409);
+            echo json_encode(['error' => $e->getMessage()]);
         } catch (\InvalidArgumentException $e) {
             http_response_code(400);
             echo json_encode(['error' => $e->getMessage()]);
@@ -514,10 +409,6 @@ class ItemController
             return '';
         }
 
-        if (preg_match('/^[oOaCT]:[0-9]+:/', $valor)) {
-            return '';
-        }
-
         $texto = Texto::limpar($valor);
 
         if (mb_strlen($texto) > $limite) {
@@ -525,23 +416,6 @@ class ItemController
         }
 
         return $texto;
-    }
-
-    private function validarTamanhoTexto(mixed $valor, int $limite, string $nomeCampo): bool
-    {
-        if (!is_string($valor)) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo '{$nomeCampo}' deve ser uma string."]);
-            return false;
-        }
-
-        if (mb_strlen($valor) > $limite) {
-            http_response_code(400);
-            echo json_encode(['error' => "O campo '{$nomeCampo}' não pode ter mais de {$limite} caracteres."]);
-            return false;
-        }
-
-        return true;
     }
 
     private function normalizarStatus(mixed $status): string
@@ -561,112 +435,4 @@ class ItemController
         };
     }
 
-    private function validarFotoUrl(?string $rawUrl): string|null|false
-    {
-        if (empty($rawUrl)) {
-            return null;
-        }
-
-        $url_limpa = filter_var(trim($rawUrl), FILTER_SANITIZE_URL);
-
-        if (!filter_var($url_limpa, FILTER_VALIDATE_URL)) {
-            return false;
-        }
-
-        $esquema = strtolower(parse_url($url_limpa, PHP_URL_SCHEME) ?? '');
-        if (!in_array($esquema, ['http', 'https'], true)) {
-            return false;
-        }
-
-        if (strlen($url_limpa) > 2048) {
-            return false;
-        }
-
-        $host = strtolower(parse_url($url_limpa, PHP_URL_HOST) ?? '');
-        $permitido = false;
-        foreach (self::FOTO_DOMINIOS_PERMITIDOS as $dominio) {
-            if ($host === $dominio || str_ends_with($host, '.' . $dominio)) {
-                $permitido = true;
-                break;
-            }
-        }
-
-        if (!$permitido) {
-            return false;
-        }
-
-        $ip = gethostbyname($host);
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-            return false;
-        }
-
-        return $url_limpa;
-    }
-
-    private function resolverFotoUrl(array $dados): ?string
-    {
-        $temArquivo = array_key_exists('foto_base64', $dados) && is_array($dados['foto_base64']);
-        $temUrl = isset($dados['foto_url']) && trim((string) $dados['foto_url']) !== '';
-
-        if ($temArquivo && $temUrl) {
-            throw new \InvalidArgumentException('Envie uma foto por arquivo ou por URL, não os dois.');
-        }
-
-        if ($temArquivo) {
-            return $this->salvarFotoBase64($dados['foto_base64']);
-        }
-
-        $fotoUrl = $this->validarFotoUrl($dados['foto_url'] ?? null);
-        if ($fotoUrl === false) {
-            throw new \InvalidArgumentException('A URL da foto é inválida ou o domínio não é permitido.');
-        }
-
-        return $fotoUrl;
-    }
-
-    private function salvarFotoBase64(array $foto): string
-    {
-        $conteudo = $foto['conteudo'] ?? '';
-        if (!is_string($conteudo) || trim($conteudo) === '') {
-            throw new \InvalidArgumentException('Arquivo de foto inválido.');
-        }
-
-        if (preg_match('/^data:(?<mime>[-\w.]+\/[-\w.+]+);base64,(?<data>.+)$/s', $conteudo, $matches)) {
-            $conteudo = $matches['data'];
-        }
-
-        $conteudo = preg_replace('/\s+/', '', $conteudo) ?? '';
-        if ($conteudo === '' || strlen($conteudo) > (int) ceil(self::FOTO_MAX_BYTES * 1.37)) {
-            throw new \InvalidArgumentException('A foto deve ter no máximo 5MB.');
-        }
-
-        $binario = base64_decode($conteudo, true);
-        if ($binario === false) {
-            throw new \InvalidArgumentException('Arquivo de foto inválido.');
-        }
-
-        if (strlen($binario) > self::FOTO_MAX_BYTES) {
-            throw new \InvalidArgumentException('A foto deve ter no máximo 5MB.');
-        }
-
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeReal = $finfo->buffer($binario) ?: '';
-        if (!array_key_exists($mimeReal, self::FOTO_MIMES_PERMITIDOS)) {
-            throw new \InvalidArgumentException('Formato de foto inválido. Use PNG, JPEG ou WebP.');
-        }
-
-        $dimensoes = @getimagesizefromstring($binario);
-        if ($dimensoes === false || empty($dimensoes['mime']) || $dimensoes['mime'] !== $mimeReal) {
-            throw new \InvalidArgumentException('Arquivo de foto inválido.');
-        }
-
-        if ($dimensoes[0] < 1 || $dimensoes[1] < 1 || $dimensoes[0] > self::FOTO_MAX_DIMENSION || $dimensoes[1] > self::FOTO_MAX_DIMENSION) {
-            throw new \InvalidArgumentException('Dimensões da foto inválidas.');
-        }
-
-        $extensao = self::FOTO_MIMES_PERMITIDOS[$mimeReal];
-        $nomeArquivo = bin2hex(random_bytes(16)) . '.' . $extensao;
-
-        return SupabaseStorage::upload($binario, $nomeArquivo, $mimeReal);
-    }
 }

@@ -9,11 +9,11 @@ use Core\Database;
 use Core\Mailer;
 use Core\RateLimiter;
 use PDOException;
-use Firebase\JWT\JWT;
 use Core\Request;
 use Core\Texto;
 use Core\Recaptcha;
 use Middlewares\AuthMiddleware;
+use Services\AuthService;
 
 class AuthController
 {
@@ -255,9 +255,8 @@ class AuthController
             return;
         }
 
-        $usuarioModel = new Usuario();
-
-        $user = $usuarioModel->verificarCredenciais($email, $senha);
+        $authService = new AuthService();
+        $user = $authService->authenticate($email, $senha);
 
         if (!$user) {
             http_response_code(401);
@@ -265,6 +264,7 @@ class AuthController
             return;
         }
 
+        $usuarioModel = new Usuario();
         if ($user['role'] === 'aluno' && empty($user['email_verificado_em'])) {
             $codigoEnviado = false;
             if (!$usuarioModel->possuiCodigoAtivacaoValido((int) $user['id'])) {
@@ -290,28 +290,13 @@ class AuthController
 
         RateLimiter::reset($this->rateLimitKey($email), 'login');
 
-        $tempoExpiracao = isset($_ENV['JWT_EXPIRATION']) ? (int) $_ENV['JWT_EXPIRATION'] : 1200;
-
-        $payload = [
-            'iss'  => 'achados_e_perdidos_ufc',
-            'jti'  => bin2hex(random_bytes(16)),
-            'iat'  => time(),
-            'exp'  => time() + $tempoExpiracao,
-            'sub'  => $user['id'],
-            'role' => $user['role'],
-            'token_version' => (int) $user['token_version'],
-        ];
-
-        $jwtSecret = $_ENV['JWT_SECRET'] ?? '';
-        if (strlen($jwtSecret) < 32) {
-            error_log('AuthController::login — JWT_SECRET deve ter pelo menos 32 caracteres.');
+        try {
+            $jwt = $authService->issueAccessToken($user);
+        } catch (\RuntimeException $e) {
+            error_log('AuthController::login — configuração JWT inválida: ' . $e->getMessage());
             http_response_code(500);
             echo json_encode(['error' => 'Configuração de autenticação inválida no servidor.']);
             return;
-        }
-
-        try {
-            $jwt = JWT::encode($payload, $jwtSecret, 'HS256');
         } catch (\Throwable $e) {
             error_log('AuthController::login — erro ao gerar JWT: ' . $e->getMessage());
             http_response_code(500);

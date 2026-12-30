@@ -1,5 +1,6 @@
 .venv/
 .git/
+.github/
 .idea/
 .agents/
 .codex/
@@ -8,7 +9,13 @@ seed.js
 scripts-dev/
 *.md
 .php-cs-fixer.*
+.php-cs-fixer.cache
+.phpunit.cache/
 docker/
 .env
+.env.*
 backend.zip
 vendor/
+node_modules/
+tests/
+composer.phar
