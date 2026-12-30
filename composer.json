@@ -18,6 +18,11 @@
         }
     ],
     "require": {
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
         "firebase/php-jwt": "^7.0",
         "vlucas/phpdotenv": "^5.8.1",
         "phpmailer/phpmailer": "^7.5.1"
