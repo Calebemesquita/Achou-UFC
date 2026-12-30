@@ -18,9 +18,30 @@ services:
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       ITEM_PHOTO_DIRECTORY: /var/www/html/public/uploads/items
+      SMTP_HOST: ${MAILER_HOST:-mailpit}
+      SMTP_PORT: ${MAILER_PORT:-1025}
+      SMTP_SECURE: ${MAILER_SECURE:-none}
+      SMTP_USER: ${MAILER_USER:-}
+      SMTP_PASS: ${MAILER_PASS:-}
+      SMTP_FROM_EMAIL: ${MAILER_FROM_EMAIL:-nao-responda@achou.local}
+      SMTP_FROM_NOME: "${MAILER_FROM_NAME:-Achou UFC (local)}"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    networks:
+      - achados_net
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+    ports:
+      - "127.0.0.1:8025:8025"
     networks:
       - achados_net
 
@@ -59,6 +80,7 @@ services:
 volumes:
   postgres_data:
   item_photos:
+  mailpit_data:
 
 networks:
   achados_net:
