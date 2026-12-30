@@ -2,16 +2,23 @@
 
 namespace Core;
 
-use Exception;
-
 class Environment
 {
     public static function load(string $dir): void
     {
+        $processEnvironment = getenv();
+        if (is_array($processEnvironment)) {
+            foreach ($processEnvironment as $key => $value) {
+                if (is_string($key) && is_string($value)) {
+                    $_ENV[$key] = $value;
+                }
+            }
+        }
+
         $path = $dir . '/.env';
 
         if (!file_exists($path)) {
-            throw new Exception("Arquivo .env não encontrado. Crie um baseado no .env.example.");
+            return;
         }
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -29,7 +36,7 @@ class Environment
                 $key = trim($key);
                 $value = trim($value);
 
-                if (getenv($key) !== false || array_key_exists($key, $_ENV)) {
+                if (array_key_exists($key, $_ENV)) {
                     continue;
                 }
 

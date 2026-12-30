@@ -35,8 +35,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: pdo_pgsql, mbstring
+          php-version: '8.5'
+          extensions: curl, fileinfo, mbstring, pdo_pgsql
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - run: psql -h 127.0.0.1 -U achou_test -d achou_test -v ON_ERROR_STOP=1 -f docker/schema.sql

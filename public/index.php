@@ -8,7 +8,7 @@ error_reporting(E_ALL);
 require_once __DIR__ . '/../vendor/autoload.php';
 
 $envLoader = __DIR__ . '/../src/Core/Environment.php';
-if (file_exists(__DIR__ . '/../.env') && file_exists($envLoader)) {
+if (file_exists($envLoader)) {
     require_once $envLoader;
     \Core\Environment::load(__DIR__ . '/..');
 }

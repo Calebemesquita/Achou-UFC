@@ -14,10 +14,12 @@ class Mailer
         try {
             $mail->isSMTP();
             $mail->Host       = $_ENV['SMTP_HOST'] ?? '';
-            $mail->SMTPAuth   = true;
             $mail->Username   = $_ENV['SMTP_USER'] ?? '';
             $mail->Password   = $_ENV['SMTP_PASS'] ?? '';
-            $mail->SMTPSecure = $_ENV['SMTP_SECURE'] ?? PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->SMTPAuth   = $mail->Username !== '';
+            $security         = strtolower(trim($_ENV['SMTP_SECURE'] ?? 'tls'));
+            $mail->SMTPSecure = $security === 'none' ? '' : $security;
+            $mail->SMTPAutoTLS = $mail->SMTPSecure !== '';
             $mail->Port       = (int) ($_ENV['SMTP_PORT'] ?? 587);
             $mail->CharSet    = 'UTF-8';
 

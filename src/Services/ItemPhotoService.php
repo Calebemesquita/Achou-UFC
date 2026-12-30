@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Services;
 
-use Core\SupabaseStorage;
+use Core\LocalPhotoStorage;
 use InvalidArgumentException;
 
 final class ItemPhotoService
@@ -54,7 +54,12 @@ final class ItemPhotoService
             return null;
         }
 
-        $cleanUrl = filter_var(trim($rawUrl), FILTER_SANITIZE_URL);
+        $cleanUrl = trim($rawUrl);
+        if (preg_match('~\A/uploads/items/[a-f0-9]{32}\.(?:jpg|png|webp)\z~i', $cleanUrl)) {
+            return $cleanUrl;
+        }
+
+        $cleanUrl = filter_var($cleanUrl, FILTER_SANITIZE_URL);
         if (!filter_var($cleanUrl, FILTER_VALIDATE_URL)) {
             return false;
         }
@@ -125,6 +130,6 @@ final class ItemPhotoService
         $extension = self::MIME_TYPES[$mimeType];
         $filename = bin2hex(random_bytes(16)) . '.' . $extension;
 
-        return SupabaseStorage::upload($binary, $filename, $mimeType);
+        return LocalPhotoStorage::upload($binary, $filename);
     }
 }
