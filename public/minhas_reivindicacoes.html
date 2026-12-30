@@ -3,24 +3,26 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <script src="src/js/theme.js?v=admin-layout-20261230"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Minhas Reivindicações — Achou! UFC Quixadá</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/variables.css">
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/components/footer.css">
-    <link rel="stylesheet" href="css/components/pages.css">
-    <link rel="stylesheet" href="css/sections/nav.css">
+    <link rel="stylesheet" href="css/variables.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/global.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/components/footer.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/components/pages.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/sections/nav.css?v=admin-layout-20261230">
 </head>
 
 <body class="page-shell">
     <!-- app.js carregado primeiro para requireAuth funcionar imediatamente -->
-    <script src="src/js/app.js?v=docker-api-20260701"></script>
+    <script src="src/js/app.js?v=admin-layout-20261230"></script>
     <script src="src/js/guard-auth.js?v=docker-api-20260701"></script>
     <!-- requireAuth() sem parâmetro de role: qualquer usuário logado passa.
          O JS vai filtrar por aluno_id do próprio token — admin não tem reivindicações
@@ -53,7 +55,8 @@
                     </p>
                     <p class="mb-0 small text-muted">
                         Informe ao atendente seu nome completo e o número da reivindicação destacado
-                        na tabela abaixo <span class="badge badge-aprovado">Aprovado</span>.
+                        na tabela abaixo <span class="badge badge-aprovado">Aprovado</span>. Para cada item,
+                        o prazo de 4 horas para retirada começa no momento da aprovação correspondente.
                     </p>
                 </div>
             </div>

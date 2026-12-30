@@ -22,6 +22,7 @@ const SAFE_REDIRECT_PAGES = new Set([
 const HEADER_VARIANTS = {
     public: {
         brandHref: 'auth_hub.html',
+        sidebar: true,
         layout: 'menu',
         links: [
             { href: 'vitrine.html', icon: 'bi-grid-3x3-gap', label: 'Vitrine' },
@@ -30,29 +31,31 @@ const HEADER_VARIANTS = {
     },
     home: {
         brandHref: 'auth_hub.html',
+        sidebar: true,
         layout: 'menu',
         links: [
             { href: '#vitrine', icon: 'bi-grid-3x3-gap', label: 'Vitrine' },
-            { href: '#como-funciona', icon: 'bi-info-circle', label: 'Como Funciona' },
             { href: 'auth_hub.html', icon: 'bi-shield-lock', label: 'Acessar', auth: true, className: 'nav-link-login' }
         ]
     },
     claim: {
         brandHref: 'auth_hub.html',
-        layout: 'actions',
-        actions: [
-            { href: 'vitrine.html', icon: 'bi-arrow-left', label: 'Voltar à vitrine', className: 'btn btn-sm btn-gold' }
+        sidebar: true,
+        layout: 'menu',
+        links: [
+            { href: 'vitrine.html', icon: 'bi-arrow-left', label: 'Voltar à vitrine' },
+            { href: 'auth_hub.html', icon: 'bi-shield-lock', label: 'Acessar', auth: true, className: 'nav-link-login' }
         ],
-        authAction: true
     },
     profile: {
         brandHref: 'auth_hub.html',
+        sidebar: true,
         brandSuffix: 'Perfil',
-        layout: 'actions',
-        actions: [
-            { href: 'vitrine.html', icon: 'bi-arrow-left', label: 'Voltar', className: 'btn btn-sm btn-outline-light', id: 'perfil-voltar' }
+        layout: 'menu',
+        links: [
+            { href: 'vitrine.html', icon: 'bi-arrow-left', label: 'Voltar', id: 'perfil-voltar' },
+            { href: 'auth_hub.html', icon: 'bi-shield-lock', label: 'Acessar', auth: true, className: 'nav-link-login' }
         ],
-        authAction: true
     },
     admin: {
         brandHref: 'admin.html',
@@ -204,7 +207,9 @@ function domIcon(iconClass) {
 }
 
 function appendIconText(parent, iconClass, text) {
-    parent.append(domIcon(iconClass), document.createTextNode(` ${text}`));
+    const icon = domIcon(iconClass);
+    icon.setAttribute('aria-hidden', 'true');
+    parent.append(icon, document.createTextNode(` ${text}`));
 }
 
 async function renderHeaderComponents() {
@@ -216,6 +221,25 @@ async function renderHeaderComponents() {
         applyHeaderVariant(header, placeholder, index);
         placeholder.replaceWith(header);
     });
+}
+
+function placeThemeToggle() {
+    const toggle = document.querySelector('[data-theme-toggle]');
+    const header = document.querySelector('.header');
+    if (!toggle || !header) return;
+
+    const sidebarList = header.querySelector('.app-sidebar-menu .navbar-nav');
+    if (sidebarList) {
+        const item = domEl('li', 'nav-item nav-theme-item');
+        item.appendChild(toggle);
+        sidebarList.appendChild(item);
+        return;
+    }
+
+    const actions = header.querySelector('[data-header-actions]');
+    if (actions && !actions.classList.contains('d-none')) {
+        actions.appendChild(toggle);
+    }
 }
 
 function createHeaderElement() {
@@ -232,11 +256,22 @@ function createHeaderElement() {
     });
     const brandTitle = domEl('span', 'brand-title', { 'data-header-brand-title': '' });
     const accent = domEl('span', 'accent');
+    const brandRow = domEl('div', 'app-sidebar-brand-row');
+    const sidebarToggle = domEl('button', 'app-sidebar-collapse-toggle d-none', {
+        type: 'button',
+        'aria-label': 'Recolher menu',
+        'aria-controls': 'nav',
+        'aria-expanded': 'true',
+        title: 'Recolher menu',
+        'data-sidebar-collapse-toggle': ''
+    });
+    const sidebarToggleIcon = domIcon('bi-chevron-left');
     const toggler = domEl('button', 'navbar-toggler', {
         type: 'button',
         'data-bs-toggle': 'collapse',
         'data-bs-target': '#nav',
         'aria-controls': 'nav',
+        'aria-expanded': 'false',
         'aria-label': 'Abrir menu',
         'data-header-toggler': ''
     });
@@ -247,15 +282,24 @@ function createHeaderElement() {
     });
     const menu = domEl('ul', 'navbar-nav ms-auto gap-2', { 'data-header-menu': '' });
     const actions = domEl('div', 'd-none align-items-center gap-2 ms-auto', { 'data-header-actions': '' });
+    const backdrop = domEl('button', 'app-sidebar-backdrop', {
+        type: 'button',
+        'aria-label': 'Fechar menu',
+        'data-header-backdrop': ''
+    });
+    backdrop.hidden = true;
 
     accent.textContent = 'UFC';
+    sidebarToggleIcon.setAttribute('aria-hidden', 'true');
+    sidebarToggle.appendChild(sidebarToggleIcon);
     brandTitle.append('Achou! ', accent);
     brand.append(logo, brandTitle);
+    brandRow.append(brand, sidebarToggle);
     toggler.appendChild(togglerIcon);
     collapse.appendChild(menu);
-    container.append(brand, toggler, collapse, actions);
+    container.append(brandRow, toggler, collapse, actions);
     nav.appendChild(container);
-    header.appendChild(nav);
+    header.append(nav, backdrop);
 
     return header;
 }
@@ -269,13 +313,55 @@ function applyHeaderVariant(header, placeholder, index) {
     };
 
     const navId = `nav-${index + 1}`;
+    const nav = header.querySelector('.navbar-ufc');
     const container = header.querySelector('[data-header-container]');
     const brand = header.querySelector('[data-header-brand]');
     const brandTitle = header.querySelector('[data-header-brand-title]');
     const toggler = header.querySelector('[data-header-toggler]');
+    const sidebarToggle = header.querySelector('[data-sidebar-collapse-toggle]');
     const collapse = header.querySelector('[data-header-collapse]');
     const menu = header.querySelector('[data-header-menu]');
     const actions = header.querySelector('[data-header-actions]');
+    const backdrop = header.querySelector('[data-header-backdrop]');
+
+    if (config.sidebar) {
+        header.classList.add('app-sidebar-shell');
+        nav?.classList.replace('navbar-dark', 'navbar-light');
+        nav?.classList.add('app-sidebar-navbar');
+        nav?.setAttribute('aria-label', 'Navegação principal');
+        container?.classList.add('app-sidebar-container');
+        collapse?.classList.add('app-sidebar-menu');
+        sidebarToggle?.classList.remove('d-none');
+        document.body.classList.add('has-app-sidebar');
+
+        let isCollapsed = false;
+        try {
+            isCollapsed = sessionStorage.getItem('achou-sidebar-collapsed') === 'true';
+        } catch {
+            isCollapsed = false;
+        }
+
+        const updateSidebarCollapse = (collapsed) => {
+            document.body.classList.toggle('app-sidebar-collapsed', collapsed);
+            sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
+            const label = collapsed ? 'Expandir menu' : 'Recolher menu';
+            sidebarToggle?.setAttribute('aria-label', label);
+            sidebarToggle?.setAttribute('title', label);
+            const icon = sidebarToggle?.querySelector('i');
+            icon?.classList.toggle('bi-chevron-left', !collapsed);
+            icon?.classList.toggle('bi-chevron-right', collapsed);
+            try {
+                sessionStorage.setItem('achou-sidebar-collapsed', String(collapsed));
+            } catch {
+                // A barra segue utilizável mesmo se o navegador bloquear a sessão.
+            }
+        };
+
+        updateSidebarCollapse(isCollapsed);
+        sidebarToggle?.addEventListener('click', () => {
+            updateSidebarCollapse(!document.body.classList.contains('app-sidebar-collapsed'));
+        });
+    }
 
     if (container && config.containerClass) {
         container.className = config.containerClass;
@@ -303,6 +389,30 @@ function applyHeaderVariant(header, placeholder, index) {
         toggler.setAttribute('data-bs-target', `#${navId}`);
         toggler.setAttribute('aria-controls', navId);
     }
+    sidebarToggle?.setAttribute('aria-controls', navId);
+
+    if (config.sidebar && toggler && collapse) {
+        collapse.addEventListener('shown.bs.collapse', () => {
+            header.classList.add('app-sidebar-open');
+            document.body.classList.add('app-sidebar-menu-open');
+            backdrop.hidden = false;
+            toggler.setAttribute('aria-label', 'Fechar menu');
+            collapse.querySelector('.nav-link')?.focus();
+        });
+        collapse.addEventListener('hidden.bs.collapse', () => {
+            header.classList.remove('app-sidebar-open');
+            document.body.classList.remove('app-sidebar-menu-open');
+            backdrop.hidden = true;
+            toggler.setAttribute('aria-label', 'Abrir menu');
+            toggler.focus();
+        });
+        backdrop.addEventListener('click', () => bootstrap.Collapse.getOrCreateInstance(collapse).hide());
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && header.classList.contains('app-sidebar-open')) {
+                bootstrap.Collapse.getOrCreateInstance(collapse).hide();
+            }
+        });
+    }
 
     if (config.layout === 'actions') {
         collapse?.classList.add('d-none');
@@ -329,7 +439,17 @@ function headerMenuItem(link) {
     const itemClass = link.auth ? 'nav-item nav-auth-item' : 'nav-item';
     const linkClass = ['nav-link', link.className].filter(Boolean).join(' ');
     const item = domEl('li', itemClass);
-    const anchor = domEl('a', linkClass, { href: link.href });
+    const anchor = domEl('a', linkClass, {
+        href: link.href,
+        title: link.label,
+        'aria-label': link.label
+    });
+
+    if (link.id) {
+        anchor.id = link.id;
+    }
+
+    markHeaderCurrent(anchor, link.href);
 
     appendIconText(anchor, link.icon, link.label);
     item.appendChild(anchor);
@@ -364,7 +484,6 @@ function redirectIfAuthenticated() {
 
 function renderAuthArea() {
     const user = authUser();
-    const currentPage = getCurrentPage();
     const authItems = new Set(
         Array.from(document.querySelectorAll('.nav-auth-item, .nav-link-login'))
             .map((element) => element.closest('.nav-auth-item') || element.closest('.nav-item') || element)
@@ -380,31 +499,62 @@ function renderAuthArea() {
 
         const userLinks = [];
         if (user.role === 'admin') {
-            userLinks.push(createNavUserLink('admin.html', 'bi-speedometer2', 'Painel'));
-        } else if (currentPage !== 'minhas_reivindicacoes.html') {
+            if (!document.querySelector('.admin-sidebar')) {
+                userLinks.push(createNavUserLink('admin.html', 'bi-speedometer2', 'Painel'));
+            }
+        } else {
             userLinks.push(createNavUserLink('minhas_reivindicacoes.html', 'bi-list-check', 'Minhas reivindicações'));
         }
 
         const wrapper = domEl('div', 'nav-user d-flex flex-column flex-lg-row align-items-lg-center gap-2');
-        const profileLink = createNavUserLink('perfil.html', 'bi-person-circle', user.nome || user.email || 'Usuário');
-        const logoutButton = domEl('button', 'btn btn-sm btn-gold', { type: 'button', 'data-logout': '' });
+        const profileLink = createNavUserLink('perfil.html', 'bi-person-circle', 'Meu perfil');
+        const logoutButton = domEl('button', 'btn btn-sm btn-sidebar-logout', {
+            type: 'button',
+            'data-logout': '',
+            'aria-label': 'Sair da conta',
+            title: 'Sair da conta'
+        });
 
-        appendIconText(logoutButton, 'bi-box-arrow-right', 'Fazer Logout');
+        appendIconText(logoutButton, 'bi-box-arrow-right', 'Sair');
         wrapper.append(...userLinks, profileLink, logoutButton);
         item.replaceChildren(wrapper);
     });
 }
 
 function createAuthAccessLink() {
-    const link = domEl('a', 'nav-link nav-link-login', { href: 'auth_hub.html' });
+    const link = domEl('a', 'nav-link nav-link-login', {
+        href: 'auth_hub.html',
+        title: 'Acessar',
+        'aria-label': 'Acessar'
+    });
     appendIconText(link, 'bi-shield-lock', 'Acessar');
     return link;
 }
 
 function createNavUserLink(href, iconClass, label) {
-    const link = domEl('a', 'nav-link nav-user-name', { href });
+    const link = domEl('a', 'nav-link nav-user-name', {
+        href,
+        title: label,
+        'aria-label': label
+    });
+    markHeaderCurrent(link, href);
     appendIconText(link, iconClass, label);
     return link;
+}
+
+function markHeaderCurrent(anchor, href) {
+    const target = new URL(href, location.href);
+    if (target.origin !== location.origin || target.pathname !== location.pathname) return;
+
+    if (href.startsWith('#')) {
+        anchor.setAttribute('aria-current', target.hash === location.hash ? 'location' : 'page');
+    } else if (!target.hash || target.hash === location.hash) {
+        anchor.setAttribute('aria-current', 'page');
+    } else {
+        return;
+    }
+
+    anchor.classList.add('active');
 }
 
 function getCurrentPage() {
@@ -808,6 +958,7 @@ const AchouApi = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await renderHeaderComponents();
+    placeThemeToggle();
     document.dispatchEvent(new CustomEvent('achou:header-ready'));
     renderAuthArea();
 

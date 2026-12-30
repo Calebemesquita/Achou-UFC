@@ -3,21 +3,23 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <script src="src/js/theme.js?v=admin-layout-20261230"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reivindicar item — Achou! UFC Quixadá</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/variables.css">
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/components/main.css">
-    <link rel="stylesheet" href="css/sections/nav.css">
-    <link rel="stylesheet" href="css/components/footer.css">
+    <link rel="stylesheet" href="css/variables.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/global.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/components/main.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/sections/nav.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/components/footer.css?v=admin-layout-20261230">
 </head>
 
 <body class="d-flex flex-column min-vh-100">
@@ -31,7 +33,14 @@
             </ol>
         </nav>
 
-        <div id="conteudo" class="row g-4"></div>
+        <div id="conteudo" class="row g-4" aria-live="polite">
+            <div class="col-12">
+                <div class="loading-state" role="status">
+                    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    <span>Carregando item...</span>
+                </div>
+            </div>
+        </div>
     </main>
 
     <footer class="footer mt-auto">
@@ -47,8 +56,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
         crossorigin="anonymous"></script>
-    <script src="src/js/app.js?v=docker-api-20260701"></script>
-    <script src="src/js/reivindicar.js?v=docker-api-20260701"></script>
+    <script src="src/js/app.js?v=admin-layout-20261230"></script>
+    <script src="src/js/reivindicar.js?v=claim-window-20261230"></script>
 </body>
 
 </html>

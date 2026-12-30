@@ -1,84 +1,90 @@
 .page-shell {
-  background: var(--ufc-bg);
   display: flex;
-  flex-direction: column;
   min-height: 100vh;
+  flex-direction: column;
+  background: var(--bg);
 }
 
 .page-header {
-  background: linear-gradient(135deg, var(--ufc-blue) 0%, var(--ufc-blue-dark) 100%);
-  border-bottom: 4px solid var(--ufc-gold);
-  color: #fff;
-  padding: 2rem 0 1.5rem;
+  padding: var(--space-8) 0 var(--space-6);
+  border-bottom: 2px solid var(--brand-gold);
+  background: var(--accent-fill);
+  color: var(--text-on-accent);
 }
 
 .page-header h1 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
+  color: var(--text-on-accent);
+  font-size: var(--type-heading);
+  font-weight: 700;
 }
 
 .page-header p {
-  font-size: 0.9rem;
   margin-bottom: 0;
-  opacity: 0.75;
+  color: var(--text-on-accent-muted);
+  font-size: var(--type-small);
 }
 
 .content-card {
-  background: #fff;
-  border: none;
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .badge-pendente {
-  background: #f59e0b;
-  color: #1a1a1a;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .badge-aprovado {
-  background: var(--ufc-green);
-  color: #fff;
+  background: var(--bs-success);
+  color: var(--text-on-accent);
 }
 
 .badge-recusado {
-  background: #dc3545;
-  color: #fff;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .retirada-card {
-  background: #f0fdf4;
-  border: 2px solid var(--ufc-green);
-  border-radius: 14px;
+  border: 1px solid var(--success-border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-control);
+  background: var(--success-bg);
 }
 
 .retirada-icon {
-  width: 52px;
-  height: 52px;
-  background: var(--ufc-green);
-  border-radius: 50%;
-  color: #fff;
   display: flex;
+  width: var(--control-height);
+  height: var(--control-height);
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  font-size: 1.4rem;
+  border-radius: var(--radius-control);
+  background: var(--bs-success);
+  color: var(--text-on-accent);
+  font-size: 1.125rem;
 }
 
 .empty-state {
-  padding: 4rem 1.5rem;
+  padding: var(--space-12) var(--space-6);
+  color: var(--text-secondary);
   text-align: center;
-  color: #6c757d;
 }
 
 .empty-state .empty-icon {
-  color: #c3cad3;
-  font-size: 3.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
+  color: var(--accent);
+  font-size: 2rem;
 }
 
 @media (max-width: 575.98px) {
   .table-responsive table {
-    font-size: 0.85rem;
+    font-size: var(--type-small);
+  }
+
+  .page-header {
+    padding-block: var(--space-6);
   }
 }

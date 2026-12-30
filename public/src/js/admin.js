@@ -55,11 +55,13 @@ function renderItemRow(item) {
     const actionsCell = domEl('td', 'text-end');
     const editLink = domEl('a', 'btn btn-sm btn-outline-primary me-1', {
         href: `editar_item.html?id=${encodeURIComponent(String(item.id))}`,
-        title: 'Editar item'
+        title: 'Editar item',
+        'aria-label': `Editar item ${item.titulo}`
     });
     const archiveButton = domEl('button', 'btn btn-sm btn-outline-danger', {
         'data-delete-item': String(item.id),
-        title: 'Arquivar item'
+        title: 'Arquivar item',
+        'aria-label': `Arquivar item ${item.titulo}`
     });
 
     appendTextCell(row, String(item.id));
@@ -113,7 +115,8 @@ function renderReivindicacaoRow(reivindicacao) {
 function renderStatusButton(id, status, className, title, iconClass) {
     const button = domEl('button', className, {
         'data-reiv-status': `${id}:${status}`,
-        title
+        title,
+        'aria-label': `${title} reivindicação ${id}`
     });
     button.appendChild(domIcon(iconClass));
     return button;
