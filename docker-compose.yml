@@ -56,6 +56,12 @@ services:
       - "127.0.0.1:8025:8025"
     networks:
       - achados_net
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # ─── HTTPS via Cloudflare Tunnel ─────────────────────────────────────────
   cloudflared:
@@ -85,6 +91,26 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - achados_net
+
+  # Inicie sob demanda com `./docker/up-demo.sh`; nunca entra no perfil padrão.
+  seed-demo:
+    image: postgres:16-alpine
+    profiles: ["demo"]
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["psql"]
+    command: ["-v", "ON_ERROR_STOP=1", "-f", "/seed-dev.sql"]
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${DB_NAME:?Defina DB_NAME no .env baseado em .env.example}
+      PGUSER: ${DB_USER:?Defina DB_USER no .env baseado em .env.example}
+      PGPASSWORD: ${DB_PASS:?Defina DB_PASS no .env baseado em .env.example}
+    volumes:
+      - ./docker/seed-dev.sql:/seed-dev.sql:ro,Z
     networks:
       - achados_net
 

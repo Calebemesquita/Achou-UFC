@@ -1,5 +1,6 @@
 FROM php:8.5-apache
 
+# PHP 8.5 bundles OPcache; configure it below instead of compiling a shared module.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq-dev \
         libcurl4-openssl-dev \
@@ -7,11 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
         unzip \
     && docker-php-ext-install \
-        pdo \
         pdo_pgsql \
         mbstring \
         curl \
-        opcache \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
