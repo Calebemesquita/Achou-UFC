@@ -14,20 +14,19 @@ Sistema de achados e perdidos para a comunidade da UFC Campus Quixadá. A equipe
 
 ```mermaid
 flowchart LR
-    browser[Browser: HTML, CSS, JavaScript] --> apache[Apache: public/]
-    apache --> front[public/index.php]
-    front --> router[Router]
-    router --> controllers[Controllers]
-    controllers --> validators[Validators]
-    controllers --> services[Services]
-    controllers --> models[Models]
+    browser["Navegador"] --> api["Container api: Apache, PHP e frontend"]
+    api --> router["public/index.php / Router"]
+    router --> controllers["Controllers"]
+    controllers --> validators["Validators"]
+    controllers --> services["Services"]
+    controllers --> models["Models"]
     services --> models
-    models --> db[(PostgreSQL)]
-    services --> storage[Supabase Storage]
-    controllers --> mailer[SMTP mail]
+    models --> db[("Container db: PostgreSQL")]
+    services --> storage[("Volume item_photos")]
+    controllers --> mail["Container mailpit: SMTP local"]
 ```
 
-O diretório `public/` contém somente os arquivos que o Apache serve. O código PHP da aplicação fica em `src/`, fora do document root. Os controllers recebem a requisição HTTP, os validadores verificam os dados de entrada, os serviços aplicam regras de negócio e os models consultam o PostgreSQL.
+O diretório `public/` contém os arquivos servidos pelo Apache. O código PHP fica em `src/`, fora do document root. As imagens enviadas são gravadas no volume Docker `item_photos`; emails de desenvolvimento ficam no Mailpit. O fluxo também pode ser lido sem o Mermaid: navegador → Apache/PHP → controllers → PostgreSQL, volume de fotos e SMTP local.
 
 ## Capturas de tela
 
@@ -37,9 +36,10 @@ O diretório `public/` contém somente os arquivos que o Apache serve. O código
 
 ## Tecnologias
 
-- PHP 8.2 e Composer
+- PHP 8.5 e Composer
 - PostgreSQL 16 e PDO
 - Apache e Docker Compose
+- Mailpit para receber emails durante o desenvolvimento
 - JWT com `firebase/php-jwt`
 - PHPUnit e PHP CS Fixer
 - JavaScript, HTML e CSS sem framework no frontend
@@ -52,13 +52,24 @@ Pré-requisitos: Docker e Docker Compose.
 git clone https://github.com/Calebemesquita/Achou-UFC.git
 cd Achou-UFC
 cp .env.example .env
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
 
-A aplicação fica em [http://localhost:8000](http://localhost:8000). O Compose cria o schema e as categorias e locais básicos na primeira inicialização do volume do banco. O túnel Cloudflare fica desligado por padrão. Para habilitá-lo de propósito:
+A aplicação fica em [http://localhost:8000](http://localhost:8000). A caixa de email local fica em [http://localhost:8025](http://localhost:8025); o SMTP só é acessível pela rede interna do Compose. O Compose espera o PostgreSQL, o Mailpit e a API ficarem saudáveis. O schema e os dados básicos são criados na primeira inicialização do volume do banco.
+
+| Serviço | Acesso local | Responsabilidade |
+| --- | --- | --- |
+| `api` | `127.0.0.1:8000` | PHP 8.5, Apache, frontend e API. |
+| `db` | Sem porta publicada | PostgreSQL 16 e schema inicial. |
+| `mailpit` | Interface em `127.0.0.1:8025` | Captura emails de desenvolvimento; SMTP fica na rede interna. |
+| `cloudflared` | Profile `tunnel` | Quick tunnel opcional para demonstração. |
+
+O volume `postgres_data` mantém o banco e `item_photos` mantém as imagens enviadas após reinicializações e `docker compose down`. `mailpit_data` mantém a caixa de entrada local. `docker compose down -v` apaga os três volumes e seus dados.
+
+O túnel Cloudflare fica desligado por padrão. A opção abaixo cria um quick tunnel com URL temporária para demonstração; não é uma URL permanente de produção:
 
 ```bash
-docker compose --profile tunnel up --build -d
+docker compose --profile tunnel up --build -d --wait
 ```
 
 ### Dados de demonstração
@@ -73,9 +84,9 @@ Esse arquivo inclui uma conta administrativa e senhas conhecidas para uso local.
 
 ### Configuração
 
-O `.env.example` configura um ambiente local. `APP_ENV=local` permite que a API aceite o token de reCAPTCHA de desenvolvimento quando `RECAPTCHA_SECRET_KEY` está vazia. Fora do desenvolvimento, configure `APP_ENV=production`, defina uma chave JWT própria com pelo menos 32 caracteres e configure as chaves de reCAPTCHA, SMTP e Supabase necessárias para os recursos usados.
+O `.env.example` configura um ambiente local: o SMTP aponta para Mailpit, uploads ficam no volume local e o reCAPTCHA pode ser omitido. Se já houver um `.env` antigo, confira se `JWT_SECRET` tem pelo menos 32 caracteres; a API não emite tokens com uma chave menor. Fora do desenvolvimento, defina `APP_ENV=production`, substitua `JWT_SECRET` por uma chave própria, configure `RECAPTCHA_SECRET_KEY` e `RECAPTCHA_ALLOWED_HOSTS`, e preencha `MAILER_HOST`, `MAILER_PORT`, `MAILER_SECURE`, `MAILER_USER` e `MAILER_PASS` com os dados do SMTP real. As imagens enviadas continuam locais ao volume `item_photos`; o sistema não usa Supabase.
 
-A porta do PostgreSQL não é publicada no host pelo Compose. A API se conecta ao serviço `db` pela rede interna do Compose.
+A API e a interface do Mailpit ficam vinculadas a `127.0.0.1`. O PostgreSQL e a porta SMTP não são publicados no host; os containers conversam pela rede interna do Compose.
 
 ## Banco de dados existente
 
