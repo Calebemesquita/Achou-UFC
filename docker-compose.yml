@@ -7,6 +7,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:80"           # acesse em http://localhost:8000
+    volumes:
+      - item_photos:/var/www/html/public/uploads/items
     env_file:
       - .env
     environment:
@@ -15,6 +17,7 @@ services:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
+      ITEM_PHOTO_DIRECTORY: /var/www/html/public/uploads/items
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +58,7 @@ services:
 
 volumes:
   postgres_data:
+  item_photos:
 
 networks:
   achados_net:
