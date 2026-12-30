@@ -190,11 +190,15 @@ class ReivindicacaoController
             $aluno = $usuarioModel->findById((int) $reivindicacao['aluno_id']);
             if ($aluno) {
                 $nomeSeguro = htmlspecialchars($aluno['nome'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $statusTexto = $novo_status === 'aprovado' ? 'aprovada' : 'recusada';
+                $instrucoesRetirada = $novo_status === 'aprovado'
+                    ? '<p>Compareça à Recepção do Campus UFC Quixadá com um documento com foto e informe seu nome e o número do pedido. Você tem 4 horas, contadas a partir desta aprovação, para retirar o item.</p>'
+                    : '';
                 \Core\Mailer::enviar(
                     $aluno['email'],
                     $aluno['nome'],
-                    'Sua reivindicação foi ' . $novo_status,
-                    "<p>Olá, {$nomeSeguro}.</p><p>Sua reivindicação foi <strong>{$novo_status}</strong>.</p>"
+                    'Sua reivindicação foi ' . $statusTexto,
+                    "<p>Olá, {$nomeSeguro}.</p><p>Sua reivindicação foi <strong>{$statusTexto}</strong>.</p>{$instrucoesRetirada}"
                 );
             }
 

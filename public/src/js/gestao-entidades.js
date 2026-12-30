@@ -29,7 +29,7 @@ function renderLinha(tipo, entidade) {
 }
 
 function criarBotaoAcao(className, title, dataAttribute, iconClass) {
-    const button = domEl('button', className, { title });
+    const button = domEl('button', className, { title, 'aria-label': title });
     button.setAttribute(dataAttribute, '');
     button.appendChild(domIcon(iconClass));
     return button;
@@ -56,6 +56,9 @@ function renderTabela(tipo, lista) {
 }
 
 async function carregarTudo() {
+    const erroCarregamento = document.getElementById('erro-carregamento-entidades');
+    erroCarregamento.classList.add('d-none');
+
     try {
         const [cats, locs] = await Promise.all([
             AchouApi.listarCategorias(),
@@ -64,7 +67,10 @@ async function carregarTudo() {
         renderTabela('categoria', cats);
         renderTabela('local', locs);
     } catch (err) {
-        mostrarToast(`Erro ao carregar dados: ${err.message}`, 'danger');
+        document.getElementById('loading-cat').classList.add('d-none');
+        document.getElementById('loading-loc').classList.add('d-none');
+        erroCarregamento.textContent = `Erro ao carregar dados: ${err.message}`;
+        erroCarregamento.classList.remove('d-none');
     }
 }
 

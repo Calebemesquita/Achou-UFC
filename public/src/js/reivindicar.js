@@ -21,6 +21,8 @@ function renderWarning(message) {
 
     const column = createElement('div', 'col-12');
     const alert = createElement('div', 'alert alert-warning');
+    alert.setAttribute('role', 'alert');
+    alert.setAttribute('aria-live', 'polite');
 
     appendText(alert, message);
     alert.appendChild(document.createTextNode(' '));
@@ -290,7 +292,7 @@ function buildItemMarkup(item, userState) {
 
     const modalBody = createElement('div', 'modal-body');
     const confirmationText = createElement('p', 'mb-2');
-    confirmationText.textContent = 'Após confirmar a reivindicação, o pedido entrará em análise. Caso seja aprovado, você terá apenas 4 horas para retirar o item na recepção.';
+    confirmationText.textContent = 'Depois do envio, a Recepção vai analisar seu pedido. Se você já estiver no campus, pode comparecer à Recepção com um documento com foto e informar seu nome e número do pedido para a equipe consultar no sistema. Se preferir aguardar, as 4 horas para retirar o item começam somente após a aprovação.';
 
     const confirmationQuestion = createElement('p', 'mb-0 fw-semibold');
     confirmationQuestion.textContent = 'Você tem certeza que deseja fazer isso?';
@@ -348,7 +350,12 @@ function setFeedbackMessage(message, variant, protocol = '') {
     feedback.appendChild(document.createTextNode(' '));
 
     if (variant === 'success') {
-        feedback.appendChild(document.createTextNode('Reivindicação registrada! Você tem apenas 4h para retirar o objeto dos achados e perdidos, caso contrário ele será guardado novamente.'));
+        const protocoloTexto = protocol && protocol !== '#0000'
+            ? ` Seu número de solicitação é ${protocol}.`
+            : '';
+        feedback.appendChild(document.createTextNode(
+            `Pedido enviado para análise.${protocoloTexto} Se você já estiver na Recepção, informe seu nome e número do pedido para a equipe consultar o sistema. Se preferir aguardar, as 4 horas para retirar o item começam somente após a aprovação. Acompanhe o status em Minhas reivindicações.`
+        ));
     } else {
         feedback.appendChild(document.createTextNode(message));
     }
@@ -427,13 +434,12 @@ function bindReivindicacaoForm(item) {
 async function initReivindicacao() {
     if (!requireAuth('aluno')) return;
 
-    await Promise.all([
-        AchouApi.listarCategorias(),
-        AchouApi.listarLocais()
-    ]);
-
     let item;
     try {
+        await Promise.all([
+            AchouApi.listarCategorias(),
+            AchouApi.listarLocais()
+        ]);
         item = await AchouApi.buscarItem(itemId);
     } catch (error) {
         renderWarning(error.message);

@@ -3,47 +3,81 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <script src="src/js/theme.js?v=admin-layout-20261230"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Usuários — Achou! UFC Quixadá</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/variables.css">
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/components/admin.css">
-    <link rel="stylesheet" href="css/sections/nav.css">
+    <link rel="stylesheet" href="css/variables.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/global.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/components/admin.css?v=admin-layout-20261230">
+    <link rel="stylesheet" href="css/sections/nav.css?v=admin-layout-20261230">
 </head>
 
 <body class="admin-page">
-    <script src="src/js/app.js?v=docker-api-20260701"></script>
+    <script src="src/js/app.js?v=admin-layout-20261230"></script>
     <script src="src/js/guard-admin.js?v=docker-api-20260701"></script>
 
     <div data-header="admin"></div>
 
     <div class="container-fluid p-0">
         <div class="row g-0">
-            <aside class="col-md-3 col-lg-2 admin-sidebar p-0">
-                <ul class="nav flex-column">
-                    <li class="nav-item"><a class="nav-link" href="admin.html"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link" href="cadastrar.html"><i class="bi bi-plus-circle"></i> Cadastrar item</a></li>
-                    <li class="nav-item"><a class="nav-link" href="admin.html#itens"><i class="bi bi-box-seam"></i> Itens cadastrados</a></li>
-                    <li class="nav-item"><a class="nav-link" href="admin.html#reivindicacoes"><i class="bi bi-hand-index-thumb"></i> Reivindicações</a></li>
-                    <li class="nav-item admin-sidebar-separator"><a class="nav-link" href="gestao_entidades.html"><i class="bi bi-tags"></i> Categorias e Locais</a></li>
-                    <li class="nav-item"><a class="nav-link sidebar-link-active" href="gestao_usuarios.html"><i class="bi bi-people"></i> Usuários</a></li>
-                </ul>
+            <aside class="col-md-4 col-lg-3 col-xl-2 admin-sidebar p-0">
+                <nav class="admin-sidebar-nav" aria-label="Navegação administrativa">
+                    <div class="admin-sidebar-heading">
+                        <span>GESTÃO</span>
+                        <strong>Menu do painel</strong>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="admin.html">
+                                <i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="cadastrar.html">
+                                <i class="bi bi-plus-circle" aria-hidden="true"></i> Cadastrar item
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="admin.html#itens">
+                                <i class="bi bi-box-seam" aria-hidden="true"></i> Itens cadastrados
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="admin.html#reivindicacoes">
+                                <i class="bi bi-hand-index-thumb" aria-hidden="true"></i> Reivindicações
+                            </a>
+                        </li>
+                        <li class="nav-item admin-sidebar-separator">
+                            <a class="nav-link" href="gestao_entidades.html">
+                                <i class="bi bi-tags" aria-hidden="true"></i> Categorias e Locais
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link sidebar-link-active" aria-current="page" href="gestao_usuarios.html">
+                                <i class="bi bi-people" aria-hidden="true"></i> Usuários
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
             </aside>
 
-            <main class="col-md-9 col-lg-10 py-4 px-3 px-md-4">
-                <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
+            <main class="col-md-8 col-lg-9 col-xl-10 admin-main py-4 px-3 px-lg-4">
+                <div class="admin-page-title d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
                     <div>
                         <h4 class="mb-0">Usuários</h4>
                         <small class="text-muted">Consulte contas de alunos e administradores cadastrados.</small>
                     </div>
                     <form id="form-filtros-usuarios" class="d-flex flex-column flex-sm-row gap-2">
+                        <label class="visually-hidden" for="f-busca-usuario">Buscar nome ou e-mail</label>
                         <input id="f-busca-usuario" class="form-control" type="search" placeholder="Buscar nome ou e-mail">
+                        <label class="visually-hidden" for="f-role-usuario">Filtrar por tipo de conta</label>
                         <select id="f-role-usuario" class="form-select">
                             <option value="">Todos</option>
                             <option value="aluno">Alunos</option>
@@ -58,10 +92,11 @@
                         <span class="badge text-bg-light" id="contador-usuarios">0</span>
                     </div>
                     <div class="card-body p-0">
-                        <div id="loading-usuarios" class="text-center py-4">
-                            <div class="spinner-border spinner-border-sm text-primary"></div>
+                        <div id="loading-usuarios" class="loading-state" role="status" aria-live="polite">
+                            <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                            <span>Carregando usuários...</span>
                         </div>
-                        <div id="erro-usuarios" class="alert alert-danger m-3 d-none"></div>
+                        <div id="erro-usuarios" class="alert alert-danger m-3 d-none" role="alert" aria-live="polite"></div>
                         <div class="table-responsive d-none" id="bloco-tabela-usuarios">
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">

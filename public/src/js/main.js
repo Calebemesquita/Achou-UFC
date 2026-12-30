@@ -102,7 +102,10 @@ function renderItemAction(item) {
 
 function renderListAlert(message, variant = 'light', link = null) {
     const column = domEl('div', 'col-12');
-    const alert = domEl('div', `alert alert-${variant} ${variant === 'light' ? 'border ' : ''}text-center`);
+    const alert = domEl('div', `alert alert-${variant} ${variant === 'light' ? 'border ' : ''}text-center`, {
+        role: variant === 'danger' ? 'alert' : 'status',
+        'aria-live': 'polite'
+    });
 
     alert.appendChild(document.createTextNode(message));
     if (link) {

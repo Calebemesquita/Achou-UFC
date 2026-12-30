@@ -3,44 +3,55 @@ main {
 }
 
 .filters-card {
-  background: #fff;
-  border-radius: 14px;
-  padding: 1rem 1.25rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+
+.how-step {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.step-number {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--accent);
+  font-size: var(--type-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .item-card {
-  border: none;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-  background: #fff;
   height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: none;
+  transition: border-color 150ms ease;
 }
 
 .item-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+  border-color: var(--accent);
 }
 
 .item-card .item-img {
-  height: 170px;
-  background: #eef2f7;
+  position: relative;
   display: flex;
+  height: 184px;
   align-items: center;
   justify-content: center;
-  font-size: 2.2rem;
-  color: var(--ufc-blue);
-  position: relative;
   overflow: hidden;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 2rem;
 }
 
 .item-card .item-img > .bi {
-  line-height: 1;
   max-width: 48px;
+  line-height: 1;
 }
 
 .item-card .item-img img {
@@ -49,52 +60,69 @@ main {
   object-fit: cover;
 }
 
-.item-card .badge-cat {
+.item-card .card-body {
+  padding: var(--space-4);
+}
+
+.item-card .card-title {
+  margin-bottom: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--type-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.item-card .card-text {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.item-card .badge-cat,
+.item-card .badge-status {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  background: var(--ufc-gold);
-  color: #222;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.1;
-  max-width: calc(58% - 12px);
+  top: var(--space-2);
+  max-width: calc(50% - var(--space-6));
   overflow: hidden;
-  padding: 0.38rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--badge-border);
+  border-radius: var(--radius-control);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.item-card .badge-cat {
+  left: var(--space-2);
+  background: var(--surface);
+  color: var(--text-primary);
 }
 
 .item-card .badge-status {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 0.72rem;
-  line-height: 1.1;
-  max-width: calc(42% - 12px);
-  overflow: hidden;
-  padding: 0.38rem 0.5rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  right: var(--space-2);
 }
 
 .status-disponivel {
-  background: var(--ufc-green);
+  background: var(--bs-success);
+  color: var(--text-on-accent);
 }
 
-.status-reivindicado {
-  background: #a37200;
-}
-
+.status-reivindicado,
 .status-em_analise {
-  background: #a37200;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
-.status-entregue {
-  background: #6c757d;
-}
-
+.status-entregue,
 .status-devolvido,
 .status-arquivado {
-  background: #6c757d;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 575.98px) {
+  .item-card .item-img {
+    height: 160px;
+  }
 }
