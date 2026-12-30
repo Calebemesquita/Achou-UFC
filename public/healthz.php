@@ -13,7 +13,7 @@ foreach (['curl', 'fileinfo', 'mbstring', 'pdo_pgsql'] as $extension) {
 
 $projectRoot = dirname(__DIR__);
 $environmentLoader = $projectRoot . '/src/Core/Environment.php';
-if (is_file($projectRoot . '/.env') && is_file($environmentLoader)) {
+if (is_file($environmentLoader)) {
     require_once $environmentLoader;
     Core\Environment::load($projectRoot);
 }
