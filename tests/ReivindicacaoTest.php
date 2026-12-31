@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Core\Database;
-use Models\Reivindicacao;
+use Services\ReivindicacaoService;
 use PHPUnit\Framework\TestCase;
 
 final class ReivindicacaoTest extends TestCase
@@ -55,7 +55,7 @@ final class ReivindicacaoTest extends TestCase
         $itemId = $this->createItem('devolvido');
 
         $this->expectException(InvalidArgumentException::class);
-        (new Reivindicacao())->registrarPedido($itemId, $this->studentId);
+        (new ReivindicacaoService())->submit($itemId, $this->studentId);
     }
 
     public function test_respects_the_pending_claim_limit(): void
@@ -72,7 +72,7 @@ final class ReivindicacaoTest extends TestCase
 
         self::assertGreaterThan(0, $nextItemId);
         $this->expectException(DomainException::class);
-        (new Reivindicacao())->registrarPedido($nextItemId, $this->studentId);
+        (new ReivindicacaoService())->submit($nextItemId, $this->studentId);
     }
 
     public function test_approval_marks_the_item_as_returned(): void
@@ -80,7 +80,7 @@ final class ReivindicacaoTest extends TestCase
         $itemId = $this->createItem('em_analise');
         $claimId = $this->createClaim($itemId);
 
-        (new Reivindicacao())->processarAvaliacao($claimId, 'aprovado', $itemId, 'devolvido');
+        (new ReivindicacaoService())->review($claimId, 'aprovado');
 
         self::assertSame('devolvido', $this->itemStatus($itemId));
         self::assertSame('aprovado', $this->claimStatus($claimId));
@@ -91,7 +91,7 @@ final class ReivindicacaoTest extends TestCase
         $itemId = $this->createItem('em_analise');
         $claimId = $this->createClaim($itemId);
 
-        (new Reivindicacao())->processarAvaliacao($claimId, 'recusado', $itemId, 'disponivel');
+        (new ReivindicacaoService())->review($claimId, 'recusado');
 
         self::assertSame('disponivel', $this->itemStatus($itemId));
         self::assertSame('recusado', $this->claimStatus($claimId));
