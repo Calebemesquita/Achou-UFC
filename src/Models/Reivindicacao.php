@@ -8,7 +8,6 @@ use PDO;
 class Reivindicacao extends BaseModel
 {
     protected string $table = 'reivindicacao';
-    private const MAX_REIVINDICACOES_PENDENTES_POR_ALUNO = 3;
 
     public function create(
         string $status_reivindicacao,
@@ -99,170 +98,107 @@ class Reivindicacao extends BaseModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
-    public function registrarPedido(int $item_id, int $aluno_id): int
+    public function lockStudent(int $studentId): bool
     {
-        try {
-            $this->db->beginTransaction();
+        $statement = $this->db->prepare(
+            'SELECT aluno_id FROM aluno WHERE aluno_id = :student_id FOR UPDATE'
+        );
+        $statement->execute(['student_id' => $studentId]);
 
-            $stmtAluno = $this->db->prepare(
-                "SELECT aluno_id FROM aluno WHERE aluno_id = :aluno_id FOR UPDATE"
-            );
-            $stmtAluno->execute(['aluno_id' => $aluno_id]);
-            if ($stmtAluno->fetchColumn() === false) {
-                throw new \InvalidArgumentException('Aluno não encontrado.');
-            }
-
-            $stmtDup = $this->db->prepare(
-                "SELECT id FROM {$this->table}
-                 WHERE item_id = :item_id AND aluno_id = :aluno_id
-                   AND status_reivindicacao = 'pendente'
-                 LIMIT 1"
-            );
-            $stmtDup->execute(['item_id' => $item_id, 'aluno_id' => $aluno_id]);
-            if ($stmtDup->fetchColumn() !== false) {
-                $this->db->rollBack();
-                $e = new \PDOException('duplicate key value violates unique constraint "uq_reivindicacao_ativa"');
-                $e->errorInfo = ['23505', null, null];
-                throw $e;
-            }
-
-            $stmtLimite = $this->db->prepare(
-                "SELECT COUNT(*)
-                 FROM {$this->table}
-                 WHERE aluno_id = :aluno_id
-                   AND status_reivindicacao = 'pendente'"
-            );
-            $stmtLimite->execute(['aluno_id' => $aluno_id]);
-            if ((int) $stmtLimite->fetchColumn() >= self::MAX_REIVINDICACOES_PENDENTES_POR_ALUNO) {
-                throw new \DomainException('Você já possui 3 reivindicações pendentes. Aguarde a avaliação de uma delas antes de enviar outra.');
-            }
-
-            $stmtItem = $this->db->prepare(
-                "SELECT status FROM item_perdido WHERE id = :item_id FOR UPDATE"
-            );
-            $stmtItem->execute(['item_id' => $item_id]);
-            $itemStatus = $stmtItem->fetchColumn();
-
-            if ($itemStatus === false) {
-                throw new \InvalidArgumentException('Item não encontrado.');
-            }
-
-            $itemStatusNormalizado = str_replace('í', 'i', strtolower(trim((string) $itemStatus)));
-            if ($itemStatusNormalizado !== 'disponivel') {
-                throw new \InvalidArgumentException(
-                    'Este item não está mais disponível para reivindicação (status atual: ' . $itemStatus . ').'
-                );
-            }
-
-            $stmtItemPendente = $this->db->prepare(
-                "SELECT id FROM {$this->table}
-                 WHERE item_id = :item_id
-                   AND status_reivindicacao = 'pendente'
-                 LIMIT 1"
-            );
-            $stmtItemPendente->execute(['item_id' => $item_id]);
-            if ($stmtItemPendente->fetchColumn() !== false) {
-                throw new \InvalidArgumentException('Este item já está em análise por outra reivindicação.');
-            }
-
-            $stmtInsert = $this->db->prepare(
-                "INSERT INTO {$this->table}
-                    (status_reivindicacao, item_id, aluno_id)
-                VALUES
-                    ('pendente', :item_id, :aluno_id)
-                RETURNING id"
-            );
-            $stmtInsert->execute([
-                'item_id'  => $item_id,
-                'aluno_id' => $aluno_id,
-            ]);
-            $id_reivindicacao = (int) $stmtInsert->fetchColumn();
-
-            $stmtUpdate = $this->db->prepare(
-                "UPDATE item_perdido SET status = 'em_analise' WHERE id = :id"
-            );
-            $stmtUpdate->execute(['id' => $item_id]);
-
-            $this->db->commit();
-            return $id_reivindicacao;
-
-        } catch (\Exception $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
+        return $statement->fetchColumn() !== false;
     }
 
-    public function processarAvaliacao(
-        int    $id_reivindicacao,
-        string $novo_status,
-        int    $item_id,
-        string $status_item
-    ): bool {
-        $statusReivindicacaoValidos = ['aprovado', 'recusado', 'pendente'];
-        if (!in_array(strtolower($novo_status), $statusReivindicacaoValidos, true)) {
-            throw new \InvalidArgumentException("Status de reivindicação inválido: {$novo_status}.");
-        }
+    public function hasPendingForStudentAndItem(int $itemId, int $studentId): bool
+    {
+        $statement = $this->db->prepare(
+            "SELECT 1 FROM {$this->table}
+             WHERE item_id = :item_id AND aluno_id = :student_id
+               AND status_reivindicacao = 'pendente'
+             LIMIT 1"
+        );
+        $statement->execute(['item_id' => $itemId, 'student_id' => $studentId]);
 
-        $statusItemValidos = ['disponivel', 'devolvido', 'arquivado', 'em_analise'];
-        if (!in_array(strtolower($status_item), $statusItemValidos, true)) {
-            throw new \InvalidArgumentException("Status de item inválido: {$status_item}.");
-        }
+        return $statement->fetchColumn() !== false;
+    }
 
-        $pdo = \Core\Database::getConnection();
+    public function countPendingForStudent(int $studentId): int
+    {
+        $statement = $this->db->prepare(
+            "SELECT COUNT(*) FROM {$this->table}
+             WHERE aluno_id = :student_id AND status_reivindicacao = 'pendente'"
+        );
+        $statement->execute(['student_id' => $studentId]);
 
-        try {
-            $pdo->beginTransaction();
+        return (int) $statement->fetchColumn();
+    }
 
-            $stmtCheck = $pdo->prepare(
-                "SELECT status_reivindicacao
-                 FROM reivindicacao
-                 WHERE id = :id
-                 FOR UPDATE"
-            );
-            $stmtCheck->execute(['id' => $id_reivindicacao]);
-            $estadoAtual = $stmtCheck->fetchColumn();
+    public function findItemStatusForUpdate(int $itemId): string|false
+    {
+        $statement = $this->db->prepare(
+            'SELECT status FROM item_perdido WHERE id = :item_id FOR UPDATE'
+        );
+        $statement->execute(['item_id' => $itemId]);
 
-            if ($estadoAtual !== 'pendente') {
-                $pdo->rollBack();
-                throw new \LogicException(
-                    "Reivindicação já processada (estado atual: {$estadoAtual}). Nenhuma alteração foi feita."
-                );
-            }
+        return $statement->fetchColumn();
+    }
 
-            $stmtReivindicacao = $pdo->prepare(
-                "UPDATE reivindicacao
-                 SET status_reivindicacao = :status
-                 WHERE id = :id"
-            );
-            $stmtReivindicacao->execute(['status' => $novo_status, 'id' => $id_reivindicacao]);
+    public function hasPendingForItem(int $itemId): bool
+    {
+        $statement = $this->db->prepare(
+            "SELECT 1 FROM {$this->table}
+             WHERE item_id = :item_id AND status_reivindicacao = 'pendente'
+             LIMIT 1"
+        );
+        $statement->execute(['item_id' => $itemId]);
 
-            if ($novo_status === 'aprovado') {
-                $stmtRecusar = $pdo->prepare(
-                    "UPDATE reivindicacao
-                     SET status_reivindicacao = 'recusado'
-                     WHERE item_id = :item_id
-                       AND id != :id
-                       AND status_reivindicacao = 'pendente'"
-                );
-                $stmtRecusar->execute(['item_id' => $item_id, 'id' => $id_reivindicacao]);
-            }
+        return $statement->fetchColumn() !== false;
+    }
 
-            $stmtItem = $pdo->prepare(
-                "UPDATE item_perdido SET status = :status_item WHERE id = :item_id"
-            );
-            $stmtItem->execute(['status_item' => $status_item, 'item_id' => $item_id]);
+    public function createPending(int $itemId, int $studentId): int
+    {
+        $statement = $this->db->prepare(
+            "INSERT INTO {$this->table} (status_reivindicacao, item_id, aluno_id)
+             VALUES ('pendente', :item_id, :student_id) RETURNING id"
+        );
+        $statement->execute(['item_id' => $itemId, 'student_id' => $studentId]);
 
-            $pdo->commit();
-            return true;
+        return (int) $statement->fetchColumn();
+    }
 
-        } catch (\Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            error_log('Erro crítico em processarAvaliacao: ' . $e->getMessage());
-            throw $e;
-        }
+    public function updateItemStatus(int $itemId, string $status): void
+    {
+        $statement = $this->db->prepare('UPDATE item_perdido SET status = :status WHERE id = :id');
+        $statement->execute(['status' => $status, 'id' => $itemId]);
+    }
+
+    public function lockForReview(int $claimId): ?array
+    {
+        $statement = $this->db->prepare(
+            "SELECT id, item_id, aluno_id, status_reivindicacao
+             FROM {$this->table} WHERE id = :id FOR UPDATE"
+        );
+        $statement->execute(['id' => $claimId]);
+        $claim = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $claim !== false ? $claim : null;
+    }
+
+    public function updateClaimStatus(int $claimId, string $status): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE {$this->table} SET status_reivindicacao = :status WHERE id = :id"
+        );
+        $statement->execute(['status' => $status, 'id' => $claimId]);
+    }
+
+    public function rejectOtherPendingForItem(int $itemId, int $exceptClaimId): void
+    {
+        $statement = $this->db->prepare(
+            "UPDATE {$this->table}
+             SET status_reivindicacao = 'recusado'
+             WHERE item_id = :item_id AND id != :claim_id
+               AND status_reivindicacao = 'pendente'"
+        );
+        $statement->execute(['item_id' => $itemId, 'claim_id' => $exceptClaimId]);
     }
 }
