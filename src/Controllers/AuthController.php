@@ -3,43 +3,26 @@
 namespace Controllers;
 
 use Exception;
-use Models\Aluno;
-use Models\Usuario;
-use Core\Database;
-use Core\Mailer;
 use Core\RateLimiter;
-use PDOException;
 use Core\Request;
-use Core\Texto;
 use Core\Recaptcha;
-use Middlewares\AuthMiddleware;
 use Services\AuthService;
+use Validators\AuthValidator;
 
-class AuthController
+class AuthController extends BaseController
 {
     public function register(Request $request): void
     {
-        header('Content-Type: application/json');
-
         $dados = $request->getBody();
-        foreach (['nome', 'email', 'senha', 'role', 'matricula', 'recaptcha_token'] as $campo) {
-            if (isset($dados[$campo]) && !is_string($dados[$campo])) {
-                http_response_code(400);
-                echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
-                return;
-            }
-        }
-
-        if (!is_string($dados['email'] ?? null)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
+        $typeError = AuthValidator::registrationTypesError($dados);
+        if ($typeError !== null) {
+            $this->error($typeError, 400);
             return;
         }
 
         $recaptchaToken = $dados['recaptcha_token'] ?? '';
         if (empty($recaptchaToken)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Verificação de segurança (reCAPTCHA) não realizada.']);
+            $this->respond(['error' => 'Verificação de segurança (reCAPTCHA) não realizada.'], 400);
             return;
         }
 
@@ -47,200 +30,97 @@ class AuthController
         try {
             $recaptchaValido = Recaptcha::verify($recaptchaToken, 'register');
         } catch (\RuntimeException $e) {
-            http_response_code(500);
-            echo json_encode(['error' => 'Erro interno de configuração de segurança.']);
+            $this->respond(['error' => 'Erro interno de configuração de segurança.'], 500);
             error_log('AuthController::register — ' . $e->getMessage());
             return;
         }
 
         if (!$recaptchaValido) {
-            http_response_code(403);
-            echo json_encode(['error' => 'Falha na verificação de segurança. Por favor, tente novamente.']);
+            $this->error('Falha na verificação de segurança. Por favor, tente novamente.', 403);
             return;
         }
 
-        if (empty($dados['nome']) || empty($dados['email']) || empty($dados['senha']) || empty($dados['role'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Nome, email, senha e role são obrigatórios.']);
+        $registration = AuthValidator::registrationData($dados);
+        if (isset($registration['error'])) {
+            $this->error($registration['error'], 400);
             return;
         }
 
-        $role = strtolower(trim($dados['role']));
-        if (!in_array($role, ['admin', 'aluno'], true)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Role inválida. Utilize apenas admin ou aluno.']);
+        $account = $registration['data'];
+        RateLimiter::check($this->rateLimitKey($account['email']), 'register', 5, 300);
+        $registration = AuthValidator::completeRegistrationData($account);
+        if (isset($registration['error'])) {
+            $this->error($registration['error'], 400);
             return;
         }
-
-        if ($role === 'admin') {
-            http_response_code(400);
-            echo json_encode(['error' => 'Cadastro público de administradores não é permitido.']);
-            return;
-        }
-
-        $matricula = null;
-
-        if ($role === 'aluno') {
-            if (empty($dados['matricula'])) {
-                http_response_code(400);
-                echo json_encode(['error' => 'A matrícula é obrigatória para alunos.']);
-                return;
-            }
-            $matricula = trim(preg_replace('/\s+/', '', $dados['matricula']));
-            if (!preg_match('/^\d{6,12}$/', $matricula)) {
-                http_response_code(400);
-                echo json_encode(['error' => 'Formato de matrícula inválido. Use apenas números (6 a 12 dígitos).']);
-                return;
-            }
-        }
-
-        if (strlen($dados['senha']) < 8 || strlen($dados['senha']) > 72) {
-            http_response_code(400);
-            echo json_encode(['error' => 'A senha deve ter entre 8 e 72 caracteres.']);
-            return;
-        }
-
-        $email = filter_var($dados['email'], FILTER_VALIDATE_EMAIL);
-        if (!$email) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Formato de email inválido.']);
-            return;
-        }
-        $email = strtolower($email);
-
-        RateLimiter::check($this->rateLimitKey($email), 'register', 5, 300);
-
-        $nome  = Texto::limpar($dados['nome']);
-        $senha = $dados['senha'];
-
-        if (mb_strlen($nome) < 3 || mb_strlen($nome) > 150) {
-            http_response_code(400);
-            echo json_encode(['error' => 'O nome deve ter entre 3 e 150 caracteres.']);
-            return;
-        }
-
-        $dominio_valido = preg_match('/^[a-zA-Z0-9._%+-]+@(alu\.)?ufc\.br$/', $email);
-
-        if (!$dominio_valido) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Apenas e-mails institucionais (@ufc.br ou @alu.ufc.br) são permitidos.']);
-            return;
-        }
-
-        $usuarioModel = new \Models\Usuario();
-        $pdo = \Core\Database::getConnection();
+        $account = $registration['data'];
 
         try {
-            $pdo->beginTransaction();
+            $userId = (new AuthService())->registerPendingAccount(
+                $account['nome'],
+                $account['email'],
+                $account['senha'],
+                $account['role'],
+                $account['matricula']
+            );
 
-            $usuarioExistente = $usuarioModel->findByEmail($email);
-            if ($usuarioExistente && !empty($usuarioExistente['email_verificado_em'])) {
-                throw new \DomainException('Este e-mail já está em uso por uma conta ativa.');
-            }
-
-            if ($matricula !== null && $usuarioModel->matriculaEmUsoPorContaVerificada($matricula)) {
-                throw new \DomainException('Esta matrícula já está em uso por uma conta ativa.');
-            }
-
-            $usuarioId = $usuarioExistente ? (int) $usuarioExistente['id'] : null;
-            if ($matricula !== null) {
-                $usuarioModel->removerContasNaoVerificadasPorMatricula($matricula, $usuarioId);
-            }
-
-            if ($usuarioId !== null) {
-                $usuarioModel->updatePendingRegistration($usuarioId, $nome, $email, $senha);
-            } else {
-                $usuarioId = $usuarioModel->create($nome, $email, $senha, $role);
-            }
-
-            if ($role === 'aluno' && $matricula !== null) {
-                $usuarioModel->upsertAlunoMatricula($usuarioId, $matricula);
-            }
-
-            $codigo = $usuarioModel->gerarCodigoVerificacao($usuarioId);
-            if (!$this->enviarCodigoAtivacao($email, $nome, $codigo)) {
-                throw new \RuntimeException('Não foi possível enviar o código de ativação. Verifique o email informado e tente novamente.');
-            }
-
-            $pdo->commit();
-
-            http_response_code(201);
-            echo json_encode([
+            $this->respond([
                 'sucesso'    => true,
                 'mensagem'   => 'Cadastro criado. Enviamos um código para seu email institucional para ativar a conta.',
-                'usuario_id' => $usuarioId,
+                'usuario_id' => $userId,
                 'requires_verification' => true,
-                'email' => $email,
-            ]);
+                'email' => $account['email'],
+            ], 201);
 
         } catch (\DomainException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            http_response_code(409);
-            echo json_encode(['error' => $e->getMessage()]);
+            $this->respond(['error' => $e->getMessage()], 409);
         } catch (\PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
             if ($e->getCode() == 23505 || strpos($e->getMessage(), 'uq_') !== false) {
-                http_response_code(409);
-                echo json_encode(['error' => 'Os dados informados (e-mail ou matrícula) já estão em uso no sistema.']);
+                $this->respond(['error' => 'Os dados informados (e-mail ou matrícula) já estão em uso no sistema.'], 409);
             } else {
-                http_response_code(500);
-                echo json_encode(['error' => 'Erro interno ao registrar usuário.']);
+                $this->respond(['error' => 'Erro interno ao registrar usuário.'], 500);
             }
             error_log('Erro de BD no registro: ' . $e->getMessage());
         } catch (\Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
             error_log('Erro no registro de usuário: ' . $e->getMessage());
-            http_response_code(str_contains($e->getMessage(), 'já estão em uso') ? 409 : 400);
-            echo json_encode(['error' => $e->getMessage()]);
+            $this->respond(['error' => $e->getMessage()], str_contains($e->getMessage(), 'já estão em uso') ? 409 : 400);
         }
     }
 
     public function login(Request $request): void
     {
-        header('Content-Type: application/json');
 
         $dados = $request->getBody();
 
         if (!is_string($dados['email'] ?? null)
             || !is_string($dados['senha'] ?? null)
             || (isset($dados['recaptcha_token']) && !is_string($dados['recaptcha_token']))) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
+            $this->respond(['error' => 'Tipos de dados inválidos no payload.'], 400);
             return;
         }
 
         $recaptchaToken = $dados['recaptcha_token'] ?? '';
         if (empty($recaptchaToken)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Verificação de segurança (reCAPTCHA) não realizada.']);
+            $this->respond(['error' => 'Verificação de segurança (reCAPTCHA) não realizada.'], 400);
             return;
         }
 
         try {
             $recaptchaValido = Recaptcha::verify($recaptchaToken, 'login');
         } catch (\RuntimeException $e) {
-            http_response_code(500);
-            echo json_encode(['error' => 'Erro interno de configuração de segurança.']);
+            $this->respond(['error' => 'Erro interno de configuração de segurança.'], 500);
             error_log('AuthController::login — ' . $e->getMessage());
             return;
         }
 
         if (!$recaptchaValido) {
-            http_response_code(403);
-            echo json_encode(['error' => 'Falha na verificação de segurança. Por favor, tente novamente.']);
+            $this->respond(['error' => 'Falha na verificação de segurança. Por favor, tente novamente.'], 403);
             return;
         }
         // ── fim reCAPTCHA ──────────────────────────────────────────────────────
 
         if (empty($dados['email']) || empty($dados['senha'])) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Email e senha são obrigatórios.']);
+            $this->respond(['error' => 'Email e senha são obrigatórios.'], 400);
             return;
         }
 
@@ -250,64 +130,53 @@ class AuthController
         RateLimiter::check($this->rateLimitKey($rateLimitEmail), 'login', 5, 300);
 
         if (!$email) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Credenciais inválidas.']);
+            $this->respond(['error' => 'Credenciais inválidas.'], 401);
             return;
         }
 
         $authService = new AuthService();
-        $user = $authService->authenticate($email, $senha);
-
-        if (!$user) {
-            http_response_code(401);
-            echo json_encode(['error' => 'Credenciais inválidas.']);
+        try {
+            $result = $authService->login($email, $senha);
+        } catch (\RuntimeException $e) {
+            error_log('AuthController::login — configuração JWT inválida: ' . $e->getMessage());
+            $this->error('Configuração de autenticação inválida no servidor.', 500);
+            return;
+        } catch (\Throwable $e) {
+            error_log('AuthController::login — erro ao iniciar sessão: ' . $e->getMessage());
+            $this->error('Erro interno ao iniciar sessão.', 500);
             return;
         }
 
-        $usuarioModel = new Usuario();
-        if ($user['role'] === 'aluno' && empty($user['email_verificado_em'])) {
-            $codigoEnviado = false;
-            if (!$usuarioModel->possuiCodigoAtivacaoValido((int) $user['id'])) {
-                $codigo = $usuarioModel->gerarCodigoVerificacao((int) $user['id']);
-                if (!$this->enviarCodigoAtivacao($user['email'], $user['nome'], $codigo)) {
-                    http_response_code(500);
-                    echo json_encode(['error' => 'Sua conta precisa ser ativada, mas não foi possível enviar o código agora. Tente novamente em instantes.']);
-                    return;
-                }
-                $codigoEnviado = true;
-            }
+        if ($result['type'] === 'invalid_credentials') {
+            $this->respond(['error' => 'Credenciais inválidas.'], 401);
+            return;
+        }
 
-            http_response_code(403);
-            echo json_encode([
-                'error' => $codigoEnviado
+        if ($result['type'] === 'activation_email_failed') {
+            $this->error(
+                'Sua conta precisa ser ativada, mas não foi possível enviar o código agora. Tente novamente em instantes.',
+                500
+            );
+            return;
+        }
+
+        if ($result['type'] === 'verification_required') {
+            $this->respond([
+                'error' => $result['sent']
                     ? 'Sua conta ainda não está ativa. Enviamos um código para seu email institucional; informe o código para ativar a conta.'
                     : 'Sua conta ainda não está ativa. Use o código de ativação já enviado para seu email institucional ou solicite reenvio.',
                 'requires_verification' => true,
-                'email' => $user['email'],
-            ]);
+                'email' => $result['email'],
+            ], 403);
             return;
         }
 
         RateLimiter::reset($this->rateLimitKey($email), 'login');
+        $user = $result['user'];
 
-        try {
-            $jwt = $authService->issueAccessToken($user);
-        } catch (\RuntimeException $e) {
-            error_log('AuthController::login — configuração JWT inválida: ' . $e->getMessage());
-            http_response_code(500);
-            echo json_encode(['error' => 'Configuração de autenticação inválida no servidor.']);
-            return;
-        } catch (\Throwable $e) {
-            error_log('AuthController::login — erro ao gerar JWT: ' . $e->getMessage());
-            http_response_code(500);
-            echo json_encode(['error' => 'Erro interno ao iniciar sessão.']);
-            return;
-        }
-
-        http_response_code(200);
-        echo json_encode([
+        $this->respond([
             'sucesso' => true,
-            'token'   => $jwt,
+            'token'   => $result['token'],
             'usuario' => [
                 'id'        => $user['id'],
                 'nome'      => $user['nome'],
@@ -316,99 +185,69 @@ class AuthController
                 'matricula' => $user['matricula'] ?? null,
                 'siap'      => $user['siap'] ?? null,
             ],
-        ]);
+        ], 200);
     }
 
     public function verifyEmail(Request $request): void
     {
-        header('Content-Type: application/json');
         $dados = $request->getBody();
 
         $codigo = $dados['codigo'] ?? null;
         if (!is_string($dados['email'] ?? null)
             || !is_string($codigo)
             || !preg_match('/^\d{6}$/', $codigo)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Informe um email válido e um código de 6 dígitos.']);
+            $this->respond(['error' => 'Informe um email válido e um código de 6 dígitos.'], 400);
             return;
         }
 
         $email = filter_var($dados['email'], FILTER_VALIDATE_EMAIL);
         if (!$email) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Formato de email inválido.']);
+            $this->respond(['error' => 'Formato de email inválido.'], 400);
             return;
         }
 
         RateLimiter::check($this->rateLimitKey($email), 'verify-email', 8, 300);
 
-        $usuarioModel = new Usuario();
-        $resultado = $usuarioModel->verificarCodigoEmail($email, $codigo);
+        $resultado = (new AuthService())->verifyEmail($email, $codigo);
 
         if (!$resultado['ok']) {
-            http_response_code(400);
-            echo json_encode(['error' => $resultado['error'] ?? 'Código inválido ou expirado.']);
+            $this->respond(['error' => $resultado['error'] ?? 'Código inválido ou expirado.'], 400);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode([
+        $this->respond([
             'sucesso' => true,
             'mensagem' => 'Conta ativada com sucesso. Agora você já pode fazer login.',
-        ]);
+        ], 200);
     }
 
     public function resendVerification(Request $request): void
     {
-        header('Content-Type: application/json');
         $dados = $request->getBody();
         if (!is_string($dados['email'] ?? null)) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Tipos de dados inválidos no payload.']);
+            $this->respond(['error' => 'Tipos de dados inválidos no payload.'], 400);
             return;
         }
 
         $email = filter_var($dados['email'] ?? '', FILTER_VALIDATE_EMAIL);
         if (!$email) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Informe um email válido.']);
+            $this->respond(['error' => 'Informe um email válido.'], 400);
             return;
         }
 
         RateLimiter::check($this->rateLimitKey($email), 'resend-verification', 3, 300);
 
-        $usuarioModel = new Usuario();
-        $user = $usuarioModel->findByEmail($email);
-        if (!$user || !empty($user['email_verificado_em'])) {
-            http_response_code(200);
-            echo json_encode(['sucesso' => true, 'mensagem' => 'Se a conta precisar de ativação, um novo código será enviado.']);
+        $result = (new AuthService())->resendVerification($email);
+        if ($result === 'ignored') {
+            $this->respond(['sucesso' => true, 'mensagem' => 'Se a conta precisar de ativação, um novo código será enviado.'], 200);
+            return;
+        }
+        if ($result === 'failed') {
+            $this->respond(['error' => 'Não foi possível enviar o código agora. Tente novamente em instantes.'], 500);
             return;
         }
 
-        $codigo = $usuarioModel->gerarCodigoVerificacao((int) $user['id']);
-        if (!$this->enviarCodigoAtivacao($user['email'], $user['nome'], $codigo)) {
-            http_response_code(500);
-            echo json_encode(['error' => 'Não foi possível enviar o código agora. Tente novamente em instantes.']);
-            return;
-        }
-
-        http_response_code(200);
-        echo json_encode(['sucesso' => true, 'mensagem' => 'Novo código enviado para seu email institucional.']);
-    }
-
-    private function enviarCodigoAtivacao(string $email, string $nome, string $codigo): bool
-    {
-        $codigoSeguro = htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8');
-        $nomeSeguro = htmlspecialchars($nome, ENT_QUOTES, 'UTF-8');
-
-        $html = "
-            <p>Olá, {$nomeSeguro}.</p>
-            <p>Use o código abaixo para ativar sua conta no Achou UFC:</p>
-            <p style=\"font-size:24px;font-weight:bold;letter-spacing:4px;\">{$codigoSeguro}</p>
-            <p>O código expira em 15 minutos. Se você não solicitou este cadastro, ignore este email.</p>
-        ";
-
-        return Mailer::enviar($email, $nome, 'Código de ativação - Achou UFC', $html);
+        $this->respond(['sucesso' => true, 'mensagem' => 'Novo código enviado para seu email institucional.'], 200);
     }
 
     private function rateLimitKey(string $email): string
@@ -419,19 +258,15 @@ class AuthController
 
     public function logout(Request $request): void
     {
-        header('Content-Type: application/json');
-        $payload = AuthMiddleware::handle();
-        $usuarioModel = new Usuario();
-        if (!$usuarioModel->invalidateSessions((int) $payload->sub)) {
-            http_response_code(404);
-            echo json_encode(['error' => 'Usuário não encontrado.']);
+        $payload = $this->currentUser();
+        if (!(new AuthService())->logout((int) $payload->sub)) {
+            $this->respond(['error' => 'Usuário não encontrado.'], 404);
             return;
         }
 
-        http_response_code(200);
-        echo json_encode([
+        $this->respond([
             'sucesso'  => true,
             'mensagem' => 'Logout efetuado com sucesso. Remova o token do armazenamento do cliente.',
-        ]);
+        ], 200);
     }
 }
