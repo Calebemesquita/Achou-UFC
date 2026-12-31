@@ -2,14 +2,13 @@
 
 namespace Models;
 
+use Entity\ItemStatus;
 use Models\BaseModel;
 use PDO;
 
 class ItemPerdido extends BaseModel
 {
     protected string $table = 'item_perdido';
-
-    private const STATUS_VALIDOS = ['disponivel', 'devolvido', 'arquivado', 'em_analise'];
 
     public function create(
         string  $titulo,
@@ -81,7 +80,7 @@ class ItemPerdido extends BaseModel
     {
         $statusLimpo = strtolower($status);
 
-        if (!in_array($statusLimpo, self::STATUS_VALIDOS, true)) {
+        if (!ItemStatus::isValid($statusLimpo)) {
             throw new \InvalidArgumentException("Status de item '{$status}' inválido.");
         }
 
